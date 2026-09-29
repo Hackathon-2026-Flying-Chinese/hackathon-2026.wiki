@@ -1,4 +1,4 @@
-> 来源：`plan` 分支 `docs/briefing/problem-statements.md`（commit 8a7422f）。以仓库为准，wiki 为同步副本。
+> 来源：`plan` 分支 `docs/briefing/problem-statements.md`（commit 8a7422f）。以上为迁移来源记录；后续以本 Wiki 的 Git 历史为准。
 
 # FEIT Hackathon 2026 — Problem Statements
 

@@ -2,6 +2,7 @@
 
 **方案**
 - [Viva Plan](Viva-Plan)
+- [Learning Validation](Learning-Validation)
 
 **调研**
 - [Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy)

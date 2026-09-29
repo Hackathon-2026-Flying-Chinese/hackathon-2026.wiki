@@ -1,12 +1,14 @@
-> 来源：`plan` 分支 `docs/plan/viva-plan.md`（commit 8a7422f）。以仓库为准，wiki 为同步副本。
+> **本 Wiki 是当前文档权威入口。** v1–v3 从 plan 分支迁入；v4 起直接在独立的 .wiki.git 仓库提交，不再从旧 docs 覆盖。
 
 # Viva — 方案细化（Airwallex PS1 "Getting Good"）
 
-> 状态：**主方案 v3**（29 Sep 2026 下午）。本文件是方案的单一事实来源，幻灯片与 demo 以此为准。版本记录见 [Home](Home)。
+> 状态：**主方案 v4 — 学习验证切片**（29 Sep 2026 下午）。本文件是方案的单一事实来源，幻灯片与 demo 以此为准。版本记录见 [Home](Home)。
 > 一句话（pitch line）：**"AI took the reps. Viva gives them back — inside the work you already do."**
 > 副标题：**"AI can do the work. Only you can defend it."**
-> 定位：**不是又一道 PR 测验关，而是一台"练习引擎"。** 每一次用 AI 完成的任务都变成一次"先做、做砸、被纠正"的练习：先预测、由真实运行结果揭晓，senior 花 30 秒纠正，几天后换个任务再问一次，能力画像随时间上升。答辩记录自动变成团队本来就要写的文档。
-> 对比竞品的一句话：**"Other tools ask: did you read this PR? We ask: are you getting better?"**
+> 定位：把完成的工作变成可验证练习：预测代码行为、对照独立业务规则、选择证据、记录纠正，再在不同任务上复查同一概念。即时迁移和延迟保持分开报告。
+> 差异化假设：跨任务概念复查与可追溯的能力证据。竞品已有风险触发和学习反馈，不宣称它们只检查、不学习。
+>
+> **v4 本次范围：** 修正行为/业务 oracle 与三维评分；真实保存 Gap 并在不同 artifact 上复查；提供分组、计时、盲评导出和报告的可运行实验套件。真人尚未招募，学习效果未测得。实现与验收见 [Learning Validation](Learning-Validation)。
 >
 > **v3 相对 v2 的变化：** 采用团队提出的主干流程（风险 × 新颖度 × 熟练度决定是否答辩，答辩聚焦决策，通过就减少人工审核）；触发改为三因素评分加硬规则，分四档（4.3）；答辩定名为 **Decision Defense**，每次 2–3 道题：解释决策、选择证据、应对一个条件变化（4.2 ③④）；未通过先让本人重答一次，再把具体风险交给 senior（4.4）；demo、数据模型、评委问答同步更新。
 >
@@ -33,23 +35,10 @@
 
 ### 竞品与定位（v2 新增）
 
-**"用测验拦住没看懂的 AI 代码"已经有现成产品**，这不是我们的创新点：
-- **PR 理解测验**（SlopBlock、Gater、Reviewsaur、Commit Comprehension Gate、PR Quiz）：面向开发团队，读 PR diff，由 LLM 出题（多为选择题），每个 PR 都拦。只管代码，只做一次性验证。
-- **AI 口试**（vivaproof 的 **Viva** ⚠️ 同名、Viva Vocina、Integrevise 等）：面向学校，读学生作业，语音口试，验证"是不是本人、懂不懂"。也是一次性验证。
-- **邻近**：AI 代码审查（CodeRabbit 等）检查的是代码，不是人；练习和教练类工具（Yoodli 等）不在工作流里；AI 导师是题目明确排除的。
+PR 理解测验已有 SlopBlock、Gater、Reviewsaur。29 Sep 核对官网：SlopBlock 会跳过低风险改动并支持不同严格度；Gater 支持配置范围与理解追踪；Reviewsaur 提供解释及学习反馈。因此不再使用“竞品每个 PR 都拦、只检查不学习”的对比。
 
-**定位图（幻灯片用 2×2）：**
-- 横轴：一次性验证 ↔ 长期成长
-- 纵轴：只管代码或作业 ↔ 多种能力（代码、决策、合规、分析）
-- PR 测验类在"一次性 + 代码"；教育口试在"一次性 + 作业"；**Viva 在"长期成长 + 多种能力"**。
-
-**我们的差异点（按重要性）：**
-1. **把"底层台阶"还回来**：先预测，再由真实运行结果揭晓（4.2 ④），相当于"做砸了、被纠正"。竞品只检查，不形成练习。
-2. **标准答案靠执行，不靠 LLM 意见**：沙箱实际运行得出标准答案。已查到的竞品都是 LLM 出题、LLM 判分。
-3. **有人纠正**：senior 花 30 秒复核标出的片段并写一句纠正（4.5）。竞品全自动，题目里的 "someone correcting them" 缺位。
-4. **学会的东西留得住**：几天后换个任务再问同一个概念（4.6）。竞品只查一次。
-5. **不止代码**：决策、合规、分析各有追问招式；决策类用 7 项逻辑闭环。
-6. **懂 = 更快**：L 牌到 P 牌，越懂抽查越少；答辩记录直接变成 PR 描述。竞品是每个 PR 都拦，纯增加负担。
+本次差异化假设是：错误映射到概念 → 保留纠正 → 在不同任务重新取证 → 同时测迁移和总成本。公开材料不足以确认全部竞品内部实现；不把未披露当不存在。
+vivaproof 已有同名 Viva；命名待团队决定。黑客松聚焦支付工程，AML 和高校版保留为路线图。
 
 详细竞品表见 [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy)。
 
@@ -59,9 +48,9 @@
 
 | 角色 | 是谁 | 他们要什么 |
 |---|---|---|
-| **使用者（主）** | 入职 0–3 年、日常用 AI 干活的初级工程师和分析师 | 继续用 AI 提速；同时真的变强，不在第一次出事时露馅 |
+| **使用者（主）** | 日常用 AI 干活的初级支付工程师（当前切片） | 继续用 AI 提速；同时真的变强，不在第一次出事时露馅 |
 | **买单者** | 工程经理、合规或运营负责人 | 可交付的速度；可控的风险；能证明"人在环中"是真实的 |
-| **切入场景（beachhead）** | Fintech：支付工程（跨境汇率、手续费、清结算代码）和合规运营（AML 告警处置） | 涉及资金的变更要"有人真的懂"，否则出事代价极高 |
+| **切入场景（beachhead）** | Fintech 支付工程：币种精度与舍入；AML 留在路线图 | 涉及资金的变更要"有人真的懂"，否则出事代价极高 |
 | **次要市场** | 高校（口试式评估） | 在 AI 时代"确认学生真的学会了" |
 
 **Persona（用于 demo）：** Mia，某支付公司入职 4 个月的 graduate engineer。用 AI 一天交付的 PR 比前辈当年一周还多，但第一次值班遇到汇率舍入事故时讲不出问题出在哪。
@@ -70,30 +59,30 @@
 
 ## 3. 方案如何满足题目的硬约束
 
-| 题目约束（briefing 原话） | Viva 的做法 |
+| 题目约束 | v4 做法与证据边界 |
 |---|---|
-| 拖慢学习者就有代价（grade / deadline / output） | **分档触发**（4.3）：熟练员工做低风险的熟悉改动基本不被打扰；轻量档只有 1 道题；标准档 2–5 分钟。**答辩记录自动生成 PR 描述、决策记录或审计备注**，替代原本要手写的文档；通过后还能**减少人工审核**，整体上反而更快（v3） |
-| 只有自律的人才接受的麻烦是筛子（filters for people who could already afford to go slower） | 这是**交付关卡**，由团队统一设置，人人适用，不靠个人自觉；支持母语和文字作答，不偏向口才好或英语好的人 |
-| 不要课程、不要导师 | Viva 不教任何东西，只是一道关加一面镜子；学习发生在准备答辩的过程中，用什么工具准备都行。senior 纠正（4.5）只是针对一个具体缺口写一句话、约 30 秒，不是导师制度，也不需要额外排时间（v2） |
-| 不要"少用 AI"的理由 | 任务阶段随便用 AI，准备答辩时也可以让 AI 给你讲懂；我们只要求你**最终自己懂** |
-| 让捷径感觉像损失（make the shortcut feel like the loss） | 没搞懂就过不了关，交不了付；反过来，越懂的人被抽到答辩的频率越低（类似学车从 L 牌到 P 牌），**懂 = 更快** |
-| 书面题：doing it badly, with someone correcting them | 三层纠正：① **先预测，再由真实运行结果揭晓**，现实当场纠正你；② 答不上来不扣分，拿到具体的"理解缺口报告"，搞懂后重答；③ **senior 花 30 秒**复核 AI 标出的片段，写一句纠正（v2） |
-| 书面题：over and over | **间隔复查**：几天后在另一个任务里换个说法再问同一个概念，答对了缺口才算"关闭"（v2） |
+| 学习有时间代价 | 测整个流程 wall time、重试、中断与人工复核耗时；不以单次答辩 ≤5 分钟代替总成本证明 |
+| 摩擦不能成为筛选弱者的门槛 | 允许安全犯错和具体反馈；不把强制关卡本身当作价值，也不因练习通过自动减少代码审核 |
+| 不要另一个课程/tutor | 在真实工作对应的短任务里练习和纠正，不要求额外上课 |
+| 不要少用 AI | 两组工作与练习都允许 AI；短测评统一提供参考和计算器，不使用实时 AI，仅用于观察个人表现，偏离协议如实记录 |
+| 捷径应带来可感知损失 | 理解能否减少后续调试/复核成本是待验证假设，尚未宣称省时 |
+| 做错、被纠正 | 实际执行纠正行为预测；独立业务规则纠正需求判断。学习者反思不冒充 senior 的人工复核 |
+| 反复练习 | Gap 真实保存，换 artifact 复查通过才关闭；demo 即时迁移不冒充多日保持 |
 
 ---
 
 ## 4. 产品如何运作
 
-### 4.1 总流程（v3：分档触发 + Decision Defense）
+### 4.1 完整产品流程（路线图；本次可运行范围见 4.6 和 Learning Validation）
 
-v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要不要答辩，答辩聚焦决策，通过就减少人工审核，未通过就把具体风险交给资深人员），并补上两处：**触发分档**（4.3）和**未通过时先让本人重答一次**（4.4）。v2 的四个循环保留在后台。
+v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要不要答辩，答辩聚焦决策，通过更新理解证据并保留正常审核，未通过把具体风险交给资深人员），并补上两处：**触发分档**（4.3）和**未通过时先让本人重答一次**（4.4）。v2 的四个循环保留在后台。
 
 ```
 员工使用任意 AI 完成任务
         ↓
 系统读取：工单、产出（diff / 决策）、测试结果、变更范围（可选：AI 对话记录）
         ↓
-豁免检查：纯文档、格式化、重命名、依赖小版本升级且测试全过 → 直接提交
+先查高风险硬规则，再审查纯格式等低风险豁免；依赖/锁文件不自动豁免
         ↓
 触发评分 S = 风险 R × 新颖度 N × 熟练度缺口 G（各 1–3 分）+ 硬规则
 并告诉员工"为什么触发、还差多少能降档"
@@ -112,7 +101,7 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
               ┌────────────────────────────┴────────────────────────────┐
             通过                                                     未通过
               │                                                         │
-   减少人工审核（按风险分级，见 4.4）                   缺口报告 → 本人搞懂后重答 1 次
+   保留正常审核并提供证据（见 4.4）                   缺口报告 → 本人搞懂后重答 1 次
    更新该项能力记录 → 下次更可能降档                                   │ 重答仍未通过
                                                                         ↓
                                             具体风险点（题目、原话、代码行、录音片段）交 senior
@@ -135,7 +124,7 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
 
 **③ 生成追问（Question planner）**
 - 每道题带三个属性：考察的能力类型、追问招式、锚点（对应产出里的哪一行、哪个结论）。
-- **可执行的产出（代码、模型）**：自动生成反事实输入，在沙箱里真正运行，得到标准答案。例如："目标币种换成 JPY，这个函数返回什么？"
+- **可执行产出**：分别保留行为 oracle（代码实际输出）与业务 oracle（独立需求/参考实现）。两者不一致是业务缺陷，不直接等于预测者不懂。本次仅执行审核过的固定函数，不执行上传或模型生成代码。
 - 不可执行的产出（决策、写作）：用逻辑闭环清单和评分细则打分（见第 5 节）。
 - 题量按档位定（v3）：轻量 1 题；标准和完整 2–3 题，控制在 2–5 分钟。每题最多追问 1 次。
 
@@ -145,13 +134,13 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
   2. **选择证据**（必有）：系统列出 4–6 条候选证据（测试用例、日志、代码行、文档或监管条款），其中混入无关或不支持结论的。员工点选能支持自己结论的 1–2 条，并说一句为什么。好处：不依赖口才和英语；有标准答案，可以自动判分；也能看出这个人有没有真看过测试。
   3. **应对一个条件变化**（标准档和完整档必有）：条件变了（例如币种换成 JPY），**先写预测和信心，再由测试或沙箱揭晓**。
   - 轻量档只出 1 题：可执行的产出优先出第 3 类，否则出第 2 类。
-- **先预测，再揭晓（v2 核心交互）**：预测题和反事实题一律是"你先说结果（加一个信心值），再点运行"。沙箱跑出真实结果后，和你的预测并排显示。这一刻就是"做砸了、被现实纠正"。纠正来自真实运行，不是 LLM 的意见。
+- **先预测，再揭晓（v2 核心交互）**：预测题和反事实题一律是"你先说结果（加一个信心值），再点运行"。沙箱跑出真实结果后，和你的预测并排显示。这里仅判行为预测；随后对照独立业务 contract。运行结果不是业务真值。
 - 文字或语音都可以，两者地位相同。语音为加分项：
   - STT（语音转文字）：按住说话 → 浏览器 `MediaRecorder` 录音 → 后端**本地** faster-whisper 转写（音频不交给第三方；用 `initial_prompt` 提示 JPY、KWD、ISO 4217 等专有词）。不用 Chrome 默认的 Web Speech，因为它会把音频发到云端。
   - TTS（文字转语音）：浏览器自带 `speechSynthesis`，只读问题文本；**问题文字同时显示在屏幕上**。
   - **一次只问一个问题，在代码里强制检查**，不只靠 prompt（NYU 语音口试研究的教训）。
 - **自适应**：回答太浅就往下追一层（v3 起每题最多追 1 次，保证 2–5 分钟）；回答已经很深就跳到下一题。
-- 不给提示，不教学。允许说"我不知道"，诚实作答比瞎编得分高。
+- 练习阶段给具体反馈，测评阶段双方统一不揭晓。信心值单独记录，不替代正确性评分。
 - 每题请作答者报一个信心值（低/中/高），用来做校准。
 
 **⑤ 评分（Grader）**
@@ -164,12 +153,12 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
 - **给团队**：自动生成的 PR 描述、决策记录或审计备注，内容就是作答者自己的解释。
 - **给组织**：理解负债地图，显示哪些模块、哪些决策目前没有人能讲清；以及团队层面的能力分布。
 
-### 4.3 触发策略 v3：三因素评分 + 硬规则（L 牌 → P 牌）
+### 4.3 触发策略（路线图，非当前切片；能力阈值仍待校准）
 
 团队的原始想法：任务简单、风险低、员工熟练，就省略答辩；任务大而复杂、风险高、员工不熟练，就触发答辩。v3 把它做成一套**能自动计算、能向员工解释**的规则。
 
 **第 0 步：豁免（不计分）**
-纯文档、格式化、重命名、锁文件或依赖小版本升级且测试全过：直接提交。竞品也这样处理，否则会被当成噪音。
+先检查高风险硬规则，再决定豁免；锁文件、依赖升级或文档后缀不能绕过风险。此规则引擎属于后续完整产品，不是当前切片已实现项。
 
 **第 1 步：三个因素，各 1–3 分，系统自动算，并附上理由**
 
@@ -177,7 +166,7 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
 |---|---|---|---|---|
 | **风险 R**：错了代价多大 | 内部工具、文案；有功能开关可以随时关掉 | 一般业务逻辑；公开接口变更；跨多个模块 | **资金流**（汇率、手续费、清结算、账本）；鉴权和权限；个人信息；合规规则；不可逆的数据迁移 | 团队配置的**风险地图**（目录或文件 → 等级，写法类似 CODEOWNERS）；变更范围；改动行有没有测试覆盖 |
 | **新颖度 N**：对这个人、这份代码有多新 | 这个人改过这个模块，同类改动通过过答辩 | 模块熟、改法新，或者反过来 | 第一次碰这个模块；引入新依赖、新外部接口、新写法 | git 历史；能力记录 |
-| **熟练度缺口 G**：熟练度反过来算 | 在**这个能力 × 这个领域**近期稳定达到 L3 以上 | 有记录但只到 L2，或记录已经过期 | 没有记录，或最近在这里没通过 | 答辩记录。**按领域分开算**；太久没有新记录会自动降一级 |
+| **熟练度缺口 G**：熟练度反过来算 | 在该能力与领域积累多次独立迁移证据（阈值待校准） | 有局部证据或记录已经过期 | 没有记录，或最近在这里没通过 | 答辩记录。**按领域分开算**；太久没有新记录会自动降一级 |
 
 G 按领域算的原因：前端老手第一次改清结算代码，在支付领域仍然按新手处理。
 
@@ -207,7 +196,7 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 - **防止拆分规避**：把大改动拆成很多小 PR 来压低分数？R 和 N 按这个人最近几天在同一模块的**累计改动**计算。
 
 **第 4 步：对员工透明**
-触发时告诉员工原因，以及离降档还差多少。例如："本次触发：settlement/ 属于高风险路径（R3）；你第一次改这个模块（N3）；你在'构建 · 支付'上还没有记录（G3）。在这个领域再通过 2 次，同类改动会降到轻量档。"这样"懂 = 更快"是看得见的，捷径的代价也看得见。
+触发时告诉员工原因，以及离降档还差多少。例如："本次触发：settlement/ 属于高风险路径（R3）；你第一次改这个模块（N3）；你在'构建 · 支付'上还没有记录（G3）。后续需在独立任务上补充迁移证据；何时降档须经试点校准。"这样"懂 = 更快"是看得见的，捷径的代价也看得见。
 
 **刻意不放进公式的：AI 写了多少。** 检测不可靠，还会鼓励员工隐瞒自己用了 AI；题目也明确不要"少用 AI"。我们只看风险、新颖度和这个人是否已经证明过自己懂。
 
@@ -215,10 +204,10 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 
 ### 4.4 结果处理（v3）
 
-**通过：减少人工审核，按风险分级**
-- **R1–R2**：reviewer 只看审核摘要里标出的风险点（轻审）；团队也可以配置为不需要人工复核。
-- **R3**：**保留人工审核**。支付和合规通常要求双人复核（四眼原则），Viva 不取代它，而是让 reviewer 拿到一份带证据的审核摘要，审得更快、更准。
-- 两种情况都会更新该项能力记录，下次同类改动更可能降档。
+**通过：更新本次证据，保留正常代码审核**
+- 理解题通过不能证明整个 PR 正确；R1–R3 都不因此自动取消审核。
+- 摘要能否节省 reviewer 时间须经试点验证。
+- 轻量题只更新直接测到的维度，不推断整项 L3/L4 能力。
 
 **未通过：先让本人再试一次，再交给 senior**
 1. 第一次未通过：拿到缺口报告（哪道题、哪句回答、对应哪行代码），去搞懂（查文档、问 AI、问同事都可以），然后**重答一次**。
@@ -230,21 +219,23 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 
 **为什么不一失败就直接交给 senior：** 否则 senior 会变成瓶颈，而员工也跳过了"自己搞懂"这一步，等于又失去了一次练习。
 
-### 4.5 循环 A：senior 30 秒纠正（v2 新增）
+### 4.5 循环 A：senior 纠正（路线图；30 秒仅为待测目标）
 
 - 缺口报告同时推给指定的 senior。AI 在每个缺口上标出**作答原文和录音时间戳**，senior 点一下就跳到那一段（Whisper 自带分段时间戳）。
 - senior 写一句纠正或补充，例如"舍入位数要按币种查 ISO 4217，不能写死"。这句话：
   - 进入作答者的缺口报告和能力画像；
   - 沉淀进该领域的题库，下次 Planner 出题时可以用上。
-- 这补上了题目里的 "someone correcting them"，而且只占用 senior 很少的时间。
+- 这补上了题目里的 "someone correcting them"，实际占用多少 senior 时间仍需计时，不能先当成已证实的节省。
 - **录音和录像的定位：** 只作为给人看的证据，不进入 AI 评分。senior 只在四种情况下能打开：重答仍未通过、完整档、作答者申诉、随机抽样做评分校准。每次查看都记日志，作答者本人能看到。录像默认关闭（见第 8 节隐私一行）。
 
-### 4.6 循环 B：间隔复查（v2 新增）
+### 4.6 循环 B：真实跨任务复查（v4 本地切片）
 
-- 每个缺口关闭时，系统记下对应的**概念**（例如"币种小数位"），而不只是这道题。
-- 几天后，当这个人提交另一个涉及同一概念的任务时，触发判断会优先抽中它，并换一种问法追问（例如这次换成 KWD 的 3 位小数）。
-- 答对了，这个缺口才算"真正关闭"；答错了，重新进入缺口报告。
-- 依据：间隔效应（spacing effect）；以及高信心错误被纠正后记得更牢（hypercorrection effect），见第 7 节。
+- Gap 状态：open → awaiting_transfer → closed。保存 concept、原任务及 artifact hash、错误维度、纠正、时间和新任务证据。
+- 数据持久化至 SQLite，刷新/重启后保留；原题重答不能关闭 Gap。
+- 记录纠正后，必须在同概念、不同 artifact 上三项客观维度都正确；失败则保持/重新打开。
+- 当前 demo 为 JPY → KWD → BHD 的即时迁移；不伪装成已经过数日。此处纠正记录是学习者反思，不是 senior 评价。
+- 真人实验独立设置至少 24 小时后的保持测评，服务器检查到期时间；立即测评与保持分别报告。
+- 运行、证据与限制见 [Learning Validation](Learning-Validation)。
 
 ### 4.7 循环 D：事故回放（路线图，不在黑客松实现）
 
@@ -278,20 +269,19 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 | **审核/合规** | 风险识别 | 为什么放行或拦截？看到了哪条风险信号？还缺什么信息？ |
 | **写作/沟通** | 核心论点 | 用一句话说出结论。受众是谁？删掉哪段损失最小？对方最强的反驳是什么？ |
 
-### 5.3 理解层级（参考 SOLO taxonomy, Biggs & Collis 1982）
+### 5.3 三维客观评分与独立人工评分（v4）
 
-| 等级 | 含义 | 判定依据 |
-|---|---|---|
-| L0 | 答不上或答错 | — |
-| L1 复述 | 能说出做了什么 | 描述正确，但说不出原因 |
-| L2 解释 | 能说出为什么、各部分如何关联 | 给出因果或依据链 |
-| L3 预测 | 条件变化时能正确预测 | 反事实或预测题答对（可执行的以沙箱结果为准） |
-| L4 迁移 | 能指出边界、失败模式，或迁移到新场景 | 主动说出边界，或在迁移题上正确 |
+| 维度 | 判断问题 | 标准答案来源 | 分值 |
+|---|---|---|---|
+| Behavior | 当前代码实际输出什么？ | 可信 fixture 的真实计算 | 0/1 |
+| Requirement | 输出符合明确业务规则吗？ | 独立 contract 和另一算法实现的参考结果 | 0/1 |
+| Evidence | 哪条测试直接支持结论？ | 预审的证据与目标场景对应关系 | 0/1 |
+| Reasoning | 规则和证据如何推出结论？ | 不知分组/机器分数的 mentor | 0–2，单独报告 |
 
-**通过线（demo 默认，可配置）：**
-- 每个被考察的能力类型至少达到 L2；
-- 关键路径上至少有一道题达到 L3；
-- 涉及资金的变更，执行验证类题目必须答对。
+JPY 示例：代码输出 119928.09，业务要求 119928。预测前者应拿 Behavior 分；仍认为符合规则则 Requirement 不得分。预测业务期望值不等于读懂了错误实现。
+Gap 关闭线是不同 artifact 上客观三项全对，仅表示该概念的即时迁移证据。人工解释仍标 human_review_pending；不换算成专家能力或生产合并许可。
+
+合成 contract v1：固定手续费以 AUD 计，先扣费后换汇；Decimal 运算；仅最终金额按目标小数位 HALF_UP 舍入。这不是对所有真实 Airwallex 业务规则的声明。
 
 ### 5.4 决策类的逻辑闭环清单（7 项）
 
@@ -312,16 +302,13 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 
 ---
 
-## 6. 防 AI 代答（诚实版）
+## 6. AI 使用与测量边界
 
-1. **锚定具体细节**：问题指向这一份产出的具体行和具体结论，通用答案答不上。
-2. **现场反事实**：反事实输入是答辩时临时生成的，标准答案由沙箱实时算出，没有可背的答案。
-3. **自适应追问**：浅答会触发下一层追问，照念的答案很难一路撑下去。
-4. **一致性和信心校准**：代答往往前后不一致，或者信心和正确率对不上。
-5. **间隔复查（v2）**：蒙过一次没用，几天后同一个概念会在另一个任务里换个问法再出现。
-6. **激励兜底**：侥幸蒙过的人，下一次同类任务还会被抽到；能力画像的波动会暴露问题；出事时答辩记录可以追溯。
+当前切片不宣称防代答。产出锚定、反事实和复查可以增加测量信息，但都不能保证答案由本人独立生成。
 
-**要承认的局限：** 实时提词类作弊工具已经存在，我们无法百分之百杜绝。Viva 的目标是**让作弊变得不划算**，而不是不可能。准备答辩时尽管用 AI 帮你讲懂，那本身就是学习。
+真人协议中，两组练习均允许 AI；短测评统一不实时使用 AI，但可查同样的业务规则、使用计算器或本地执行。主持人说明这是测量个人迁移，不是倡导工作中少用 AI。参与者可勾选协议偏离，报告保留这类记录并由研究者解释。
+
+当前公开仓库里的固定任务适合主持的小试验，不适合高风险考试；不以匿名分数做人员排名或真实 PR 放行决策。
 
 ---
 
@@ -338,130 +325,72 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 
 ---
 
-## 8. 技术架构
+## 8. 技术架构（v4 当前实现）
 
-| 层 | 选型（黑客松版） | 说明 |
+| 层 | 当前实现 | 边界 |
 |---|---|---|
-| 前端 | Next.js / React | 任务页、答辩对话页（文字 + 麦克风，含"先预测再揭晓"组件）、结果与缺口报告页、senior 复核页、经理仪表盘 |
-| 后端 | FastAPI（Python） | 编排整条流程 |
-| LLM | Claude API（4 个角色分别用独立 prompt） | Classifier → Planner → Interviewer → Grader，评分器看不到提问器的内部提示 |
-| 执行沙箱 | Python 子进程 + 超时 + 白名单（生产环境换容器） | 对产出函数跑反事实输入，得到标准答案 |
-| 语音（加分项） | 浏览器 `MediaRecorder` 录音 + 后端本地 faster-whisper 转写；浏览器 `speechSynthesis` 朗读问题 | 团队已有 Whisper 转写经验。不用 Chrome 默认 Web Speech（音频会发到云端） |
-| 录音与复核 | 录音文件存本地；Whisper 分段时间戳和作答原文对齐 | senior 复核页点击缺口即跳到对应时间点。录像默认关闭 |
-| 触发引擎（v3） | 规则引擎，不用 LLM：风险地图（YAML，目录或文件 → R）+ git 历史（N）+ 能力记录（G） | 输出分数、档位和一句可读的理由；阈值和硬规则都可配置 |
-| 存储 | SQLite / JSON | Task、Artifact、Viva、Question、Answer、Score、Profile、**Gap（概念、状态、下次复查）**、**Correction（senior 纠正）**、**AccessLog**、**RiskMap**、**TriggerDecision（R、N、G、分数、档位、理由、命中的硬规则）** |
-| 隐私（黑客松） | 全部合成数据；API key 放 `.env`；实验参与者签知情同意，活动后删除原始录音 | 产品版设计（最少读取、脱敏、区域存储、零留存、访问日志、自动删除）见 [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy) 第 4 节 |
-| 集成（路线图） | GitHub App（PR status check：答辩通过前不能合并）、Jira、Slack | 黑客松阶段用模拟 PR 页面演示 |
+| 前端 | 静态 HTML/CSS/JavaScript | 文字版 demo、实验、反馈、复查、恢复/删除会话 |
+| 服务 | FastAPI / Uvicorn | 本地 127.0.0.1；提交、服务器计时与阶段控制 |
+| 评分 | Python Decimal，两个独立算法 | 不调用 LLM；行为、业务、证据分别评分 |
+| 存储 | SQLite | studies、sessions、attempts、events；Gap 持久化 |
+| 实验工具 | CLI | 平衡随机分组、盲评 CSV、匿名结果报告；无公开管理 API |
+| 验证 | unittest + Chrome / Playwright | oracle、状态机、时间、隔离、持久化和浏览器流程 |
 
-**Question 对象示例：**
-```json
-{
-  "capability": "build",
-  "move": "predict",
-  "anchor": "fx.py:L14-L22",
-  "prompt": "A payout of 1,234.56 AUD to a JPY account at rate 97.3 — what exact amount does the recipient get?",
-  "truth": {"type": "exec", "value": "<sandbox result>"},
-  "follow_ups_max": 1
-}
-```
+不接真实 GitHub PR、不运行不可信代码、不收音视频或客户数据。通用沙箱、LLM 自适应出题、风险引擎、GitHub App、多领域评分、senior 工作台均为后续产品范围。
 
 ---
 
-## 9. Demo 脚本（决赛约 3 分钟）
+## 9. Demo 脚本（约 3 分钟，放在完整 7 分钟展示内）
 
-**任务 1（构建类，主线）：跨境付款手续费函数**
-- 工单："给跨境付款加上手续费并换汇。"Mia 用 AI 几秒钟生成 `convert_with_fee()`。
-- 埋下的真实问题：函数对所有币种统一保留 2 位小数，但 **JPY 在 ISO 4217 中没有小数位**（KWD 则有 3 位）；手续费先扣还是先换汇，结果也会不同；用 float 存金额，存在精度问题。
+1. 明确 JPY 工单的金额、固定费、汇率、目标小数位和舍入规则。
+2. 预测实际输出 119928.09，但误判符合规则并选择仅覆盖 USD 的测试。
+3. 展示真实输出与独立业务要求 119928；Behavior 正确，另两项需复查，Gap 为 open。
+4. 保存纠正/反思后进入新的 KWD 任务；Gap 为 awaiting_transfer。
+5. 在新 artifact 上三项答对，Gap 关闭；刷新后记录仍在。
+6. 展示公平实验入口：正常自查对照、同材料/同时间、陌生任务、24 小时返回、盲评与完整耗时。
 
-**第一幕：走捷径，被现实纠正（高潮）**
-1. Mia 直接点"提交"。先弹出**触发卡片**："settlement/ 属于高风险路径（R3）× 你第一次改这个模块（N3）× 你在'构建 · 支付'上还没有记录（G3）= 27，完整档。"
-2. 题一（解释决策）："手续费为什么在换汇之前扣？"她答得含糊。
-3. 题二（选择证据）：系统列出 5 条候选证据，让她选能证明"各币种金额都正确"的那条。她选了 `test_fee_aud_to_usd`，但这个测试只覆盖美元，证据不支持她的结论。
-4. 题三（条件变化，**先预测，再揭晓**）："同样的 1,234.56 AUD 付到日元账户，收款人拿到的确切金额是多少？先写答案和信心。"她写了一个数，信心"高"。点"运行"：沙箱的真实输出和她的预测并排出现，输出是一个带两位小数的日元金额，这本身就是 bug。高信心答错被标红。
-5. 结果：未通过。缺口报告指出："没有意识到函数对所有币种统一保留 2 位小数，JPY 没有小数位；现有测试只覆盖美元。"合并被拦下。
-
-**第二幕：自己搞懂，再由 senior 把关**
-1. Mia 去弄懂（可以问 AI、查 ISO 4217），修好函数，补上 JPY 和 KWD 的测试。
-2. 重答：先预测、再揭晓，这次对了；还主动说出"KWD 有 3 位小数也要处理"，达到 L4 迁移。通过。
-3. 因为是完整档，senior 仍要看一眼**审核摘要**：改了什么、她的原话、她选的证据、条件变化题的对错、测试结果。senior 约 30 秒看完，只补一句"清结算日志里也要按币种格式化"。这句话进入 Mia 的能力记录。
-4. 审核摘要同时就是**自动生成的 PR 描述**，展示出来。
-
-**第三幕：决策类（快速展示）**
-- 一条 AML 告警（合成数据）：学生账户短时间内收到多笔小额入账，随后一笔跨境转出。要上报还是关闭？
-- 题二"选择证据"：从交易记录里点出支持决定的几笔；题三"条件变化"："如果转出账户是本人在海外的账户，你的决定会变吗？"逻辑闭环清单逐项点亮。
-
-**第四幕：懂 = 更快**
-- 对比：熟练的同事 Leo 改内部工具文案，1 × 1 × 1 = 1，免答辩，直接提交。
-- 几周后（模拟数据），Mia 再改手续费逻辑：3 × 1 × 1 = 3，只剩硬规则要求的 1 道轻量题；到期的间隔复查概念（KWD）也顺带出现在这道题里。她的能力画像时间线在上升。
-- 经理仪表盘：理解负债地图（哪些模块目前没人能讲清）。
-
-**收尾一句：** "Other tools ask: did you read this PR? Viva asks: are you getting better?"
-
-> 数值在 demo 里以沙箱的实际输出为准，幻灯片和旁白里不写死任何金额。
+功能 demo 和自动模拟都不能当作真人学习效果。AML 和模拟能力增长仪表盘不占当前主线。
 
 ---
 
-## 10. 3 天验证方案（成功标准）
+## 10. 公平小实验（套件已备，真人数据待招募）
 
-**实验设计（周四上午，大约 1 小时）：**
-- 参与者：8–10 名黑客松参赛者；另请 2–3 位 mentor 做人工评分校准。
-- 任务：手续费函数任务（允许用 AI，限时 15 分钟）。
-- 分组：
-  - A 组"走捷径"：拿到 AI 输出后粗看 2 分钟内就提交；
-  - B 组"弄懂再交"：同样可以随便用 AI，但要确保自己讲得清。
-  - 随机分组。
-- 所有人都参加 Viva，mentor 盲评其中一部分答辩记录。
-- **知情同意（v2）**：开始前请参与者签一页简单的同意书（录什么、用途、谁能看、活动结束后删除原始录音）；结果只保留匿名化的分数。
+完整协议与运行命令见 [Learning Validation](Learning-Validation)。
 
-**成功标准（团队自定的目标线）：**
-
-| # | 要证明什么 | 指标与目标线 |
-|---|---|---|
-| 1 | **区分度**：关卡能拦住没懂的人 | B 组平均分明显高于 A 组；目标：A 组通过率 ≤30%，B 组 ≥70% |
-| 2 | **评分可信** | 在约 20 个回答上，AI 和 mentor 的通过/不通过判定一致率 ≥80% |
-| 3 | **问题质量** | mentor 评估 ≥80% 的问题属于"不懂就答不上" |
-| 4 | **不增加负担** | 答辩中位时长 ≤5 分钟；自动生成的 PR 描述有 ≥2/3 的 mentor 认为可以直接使用 |
-| 5 | **学习闭环** | 未通过者看完缺口报告、重答后，得分上升 |
-
-> 注意：样本很小，只能提供**方向性证据**，不是统计意义上的证明。展示时要这样表述，反而显得可信。
+- 8 或 12 名同意参与者；4 人区组平衡 A/B 和两套任务形式。不把对照组要求成故意粗心。
+- A：正常 AI 辅助自查，自由看同样的代码、contract、测试和参考解释，写普通 review note。
+- B：相同材料与时间；先承诺预测，再看反馈并写反思。
+- baseline 后有同样的 6 分钟练习窗口，然后做两个未见迁移任务；正确和错误实现均有，避免总选 bug。
+- 各测评任务 4 分钟上限；允许参考、计算器/本地执行，不实时用 AI。协议偏离、中断、超时记录，不静默删数据。
+- 至少 24 小时后做新的保持任务；两组测评反馈同样延迟。
+- 主指标：迁移两题客观分 0–6；同时报告 baseline 0–3、标准化变化和逐人数据。盲评 Reasoning 单独报告。
+- 成本：首题至即时测评完成的 wall time，含练习、反馈、等待、重试；人工 review_seconds 单列，完整时合计成人时。超时、缺失、退出如实报告。
+- n=0 时均值为 null；合成 QA 标 SYNTHETIC，不推导学习效果。小样本只作探索，不宣称长期专业能力、事故减少或商业 ROI。
 
 ---
 
-## 11. 时间线与分工
+## 11. 时间线与分工（按官方 briefing 修正）
 
-| 时间 | 内容 |
+| 截止/时间 | 工作 |
 |---|---|
-| **周二 29 下午（今天）** | 锁定概念和定位（v2）；完成 3 页 pre-screen 幻灯片（第 2 页放竞品 2×2）；决定是否改名；准备两个任务素材（手续费函数 + AML 告警）；写 4 个角色的 prompt 草稿；搭后端骨架 |
-| **周三 30 上午** | Pre-screen。**不等结果**，直接开发 |
-| **周三 30 白天到晚上** | **触发引擎和触发卡片**；打通核心闭环：读入 → Decision Defense 三类题 → 文字作答 → 评分 → 缺口报告 → 重答；接上沙箱，做成**先预测再揭晓**；生成审核摘要（兼 PR 描述） |
-| **周四 1 上午** | 跑验证实验，收集数据（先签知情同意） |
-| **周四 1 下午** | 语音和录音（加分项）；**senior 复核页（简版）**；能力画像时间线和经理仪表盘（模拟数据）；把真实实验数据放进决赛幻灯片；排练 |
+| 周三 30 Sep 12:30 | Pre-screen：Slide 1 概览；Slide 2 Tech & Progress（技术、已完成项、Day 3 MVP）；Slide 3 可选流程/UI。竞品图不能挤掉必需项 |
+| 周三允许的开发/验证时间 | 核心功能、招募同意、首轮 baseline/练习/迁移 |
+| 周四 1 Oct 上午 | 必要复测、盲评、到期的保持测评、封版 |
+| **周四 1 Oct 12:00** | **最终提交**；不再把开发或结果入 slides 排在下午 |
+| 周四 13:30 起 | 7 分钟展示 + 3 分钟 Q&A |
 
-**四个循环在黑客松里的取舍：**
-
-| 循环 | 黑客松做到什么程度 |
-|---|---|
-| 先预测再揭晓 | **必做**，demo 高潮 |
-| A：senior 30 秒纠正 | 简版：一个页面，能按时间戳回放录音片段、写一句纠正 |
-| B：间隔复查 | 数据模型里有 Gap 表；仪表盘用模拟数据展示 |
-| C：L 牌 → P 牌 | 仪表盘展示抽查比例变化（模拟数据） |
-| D：事故回放 | 只写进路线图 |
-
-**建议分工（5 人，按各自擅长认领）：**
-- R1 LLM 负责人：4 个角色的 prompt、自适应追问逻辑、评分细则。
-- R2 后端：FastAPI、触发引擎（风险地图 + 评分）、执行沙箱、数据模型。
-- R3 前端：答辩界面（含先预测再揭晓）、结果页、senior 复核页、仪表盘。
-- R4 内容与实验：任务素材、标准答案、招募参与者、知情同意书、组织 mentor 校准。
-- R5 Pitch：幻灯片、demo 旁白、评委问答准备、证据资料。
+briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。若主办方另发正式更新，以最新通知为准。
+优先级：评分 contract → 真实 Gap 复查 → 实验/盲评 → 展示。语音、AML、经理仪表盘、Passport 暂留路线图。
+建议角色：实现验证、标准答案审核、实验主持、盲评 mentor、pitch；尚无真人招募或 mentor 评分记录。
 
 ---
 
 ## 12. 规模化与愿景（回应"能否走出墨尔本"）
 
 - **不依赖本地**：纯软件，接入的是全球通用的开发和工作工具（GitHub、Jira、Slack）；支持多语言答辩，适合跨国和移民员工众多的团队。
-- **领域包（domain packs）**：能力 × 追问矩阵可以按行业扩展，例如支付工程、合规运营、数据分析、法律起草、咨询建模。换一个行业只需要换领域包。
+- **领域包（domain packs）**：能力 × 追问矩阵可以按行业扩展，例如支付工程、合规运营、数据分析、法律起草、咨询建模。跨行业需要重建业务 oracle、领域内容和评分校准，不能只换 prompt。
 - **路线图：**
-  - Phase 0（黑客松）：MVP，两个任务类型。
+  - Phase 0（黑客松）：一个支付概念、多个不同任务、真实复查与实验套件。
   - Phase 1：做成 GitHub App，在一个团队试点，作为 PR status check。
   - Phase 2：领域包 + 经理仪表盘 + 可导出的审计证据（面向受监管行业）+ **事故回放**（循环 D）。
   - Phase 3：**Understanding Passport**。答辩记录沉淀成可验证、可以带走的能力证明，让雇主重新敢招新人，回应题目里"公司不招毕业生就能省工资"那一环。
@@ -471,37 +400,27 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 
 ---
 
-## 13. 评委可能的问题（English answers for the pitch）
+## 13. 评委问答（v4 口径）
 
-1. **"Isn't this just more friction?"** — The viva *is* the documentation: it writes the PR description / decision record you'd otherwise write by hand. It's risk-triggered, and the more you prove you understand, the less often you're asked.
-2. **"Can't people just use AI to answer?"** — Questions are anchored to your specific artifact, counterfactuals are generated live with sandbox-computed answers, and follow-ups adapt. We don't claim it's cheat-proof; we make cheating not worth it — and preparing with AI is itself learning.
-3. **"Isn't this a tutor — or a mentor programme?"** — It never teaches. It's a gate and a mirror: reality corrects you when the code runs, and a senior adds one line on one specific gap, about 30 seconds, no scheduled mentoring. The learning happens when you prepare, with any tool you like.
-4. **"Why trust LLM grading?"** — Executable questions are graded by running the code, not by opinion. Every grade cites the answer as evidence; we calibrate against human mentors (target ≥80% agreement); humans handle appeals.
-5. **"Why would a company pay?"** — Comprehension debt is an incident waiting to happen, especially where money moves. Viva gives faster onboarding, audit evidence that humans in the loop really understand, and a map of what nobody on the team can explain.
-6. **"How is this different from code review?"** — Review checks the code; Viva checks the person. Reviewers are drowning in AI-generated PRs.
-7. **"Doesn't it favour confident English speakers?"** — Scoring is on content, not fluency; text mode and multilingual answers are supported. This directly addresses the brief's "friction is a filter" warning.
-8. **"Privacy / surveillance?"** — The capability profile belongs to the employee; managers see gate outcomes and team-level aggregates. We recommend it not be used for performance ranking. Recordings are evidence for humans only: a senior can open one only after a failed retry, for the highest-risk tier, on appeal, or in a calibration sample, and every view is logged where the employee can see it. We never score faces, tone or emotions. It's a real tension, and we'd rather name it.
-9. **"What about work you can't execute, like decisions?"** — The 7-point decision-closure checklist plus consistency checks; the ground truth is the logic chain, not a single right answer.
-10. **"Can it scale beyond Melbourne?"** — It plugs into global tools, domain packs extend it to other professions, and the passport becomes a portable signal across employers and countries.
-11. **"Tools like SlopBlock and Gater already quiz people on their PRs. What's new?"** (v2) — They check once: did you read this PR? We build the reps: predict first and let the real run correct you, a senior adds a 30-second correction, and the same concept comes back days later on a different task. Ground truth comes from executing the code, not from an LLM's opinion. And it covers decisions and compliance, not only code.
-12. **"Isn't there already a product called Viva?"** (v2) — Yes, an oral-exam tool for schools that checks authorship of assignments. We're in the workplace, embedded in delivery, and focused on growth over time rather than one-off verification. *(Drop this answer if the team renames.)*
-13. **"How do you keep private code and data safe?"** (v2) — We collect the minimum (the diff and the ticket, not the repo), redact before any model sees it, keep voice transcription in-house, store data in-region, and auto-delete raw recordings. For the hackathon, everything is synthetic.
-14. **"Won't this slow everyone down?"** (v3) — Routine work by people who've already proven themselves rarely triggers it. The trigger is risk × novelty × proficiency: a proficient engineer making a familiar, low-risk change skips it entirely. When it does trigger, it's one async question or a 2–5 minute defense, and passing it cuts human review. The employee always sees why it triggered and how close they are to the next tier down.
-15. **"Why not just measure how much of the work AI wrote?"** (v3) — Detection is unreliable, and it would push people to hide their AI use — the brief explicitly doesn't want a reason to use AI less. We only ask: how risky is this, how new is it to you, and have you already shown you understand it?
-16. **"Can people game the trigger by splitting PRs?"** (v3) — Risk and novelty are computed over a person's recent cumulative changes to a module, and 5% of skipped changes are randomly sampled.
+1. **Does it improve learning?** — We have a runnable controlled pilot, not completed human results. Normal self-review is compared with structured prediction and feedback, followed by unseen-task transfer and delayed retention.
+2. **Why trust grading?** — Actual behavior and the independent business contract are separate. Predicting buggy output correctly earns behavior credit; judgment and evidence are scored separately. Reasoning awaits blinded human review.
+3. **More friction?** — We measure participant wall time, retries, interruptions and reviewer time. Net time savings are not yet established.
+4. **Can people use AI?** — Both arms may use AI during work and practice. Short assessments use the same references without live AI; deviations are disclosed. This is measurement, not a general AI ban or cheat-proof claim.
+5. **What is new?** — Competitors already have risk-based quizzes and feedback. We test persistent concept gaps, new-artifact retesting and transfer evidence against the time cost.
+6. **What is implemented?** — Deterministic three-dimensional grading, independent oracle fixtures, persistent gaps, different-task review, allocation/timing, blinded exports and reports. No generic sandbox, PR gate or LLM grader is claimed.
+7. **Does passing replace review?** — No. Bounded understanding evidence does not establish production correctness.
+8. **What is simulated?** — Payment tasks are synthetic. Automated participants are software QA. Demo transfer is immediate; retention needs a genuinely delayed session.
+9. **Why buy it?** — Better onboarding judgment at acceptable cost is a hypothesis requiring user interviews and a team pilot.
 
 ---
 
-## 14. 待团队拍板
-- [ ] **产品名**：vivaproof.com 已有同名产品 "Viva — AI Oral Assessment"（面向学校）。改名，还是保留并在 pitch 里主动说明区别（见 13 #12）？（备选：Defend Your Work / Walkthrough）
-- [ ] **定位改口径**：从"答辩关"改成"练习引擎"，pitch line 用 "AI took the reps. Viva gives them back."（v2 建议）
-- [ ] **触发阈值（v3）**：四档分界 3 / 8 / 17、随机抽查 5%、R3 至少轻量档。demo 先用这组，团队确认或调整。
-- [ ] **R3 通过后是否保留人工审核**：v3 建议保留（四眼原则），只是 reviewer 改看审核摘要。
-- [ ] **循环取舍**：按第 11 节表格，先预测再揭晓必做，senior 复核做简版，间隔复查和 P 牌用模拟数据？
-- [ ] **摄像头**：录像默认关闭、只给人看、不进入 AI 评分（v2 建议）；还是黑客松里完全不做录像？
-- [ ] Demo 主线用支付工程（手续费函数），决策类用 AML 告警。是否保留两个？
-- [ ] 语音是否做（建议列为加分项）
-- [ ] 分工认领
+## 14. 决定与待办
+
+- [x] 后续文档直接在 Wiki 更新，以 .wiki.git commit/history 管理；旧 plan 分支留作历史。
+- [x] 本次完成三维评分、跨任务复查、可运行实验套件；验收见 [Learning Validation](Learning-Validation)。
+- [x] 用户确认尚无参与者：先交付套件，不填造真人学习结果。
+- [ ] 招募 8 或 12 人与盲评 mentor，安排首轮和至少 24 小时后的返回。
+- [ ] 同名 Viva 是否改名，后续多领域/风险触发/GitHub 集成由团队决定。
 
 ## 参考
 - Stanford Digital Economy Lab, *Canaries in the Coal Mine?* August 2026 update — https://digitaleconomy.stanford.edu/news/canariesaug26/
