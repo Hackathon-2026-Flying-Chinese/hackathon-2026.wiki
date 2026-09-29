@@ -4,6 +4,7 @@
 - [Viva Plan](Viva-Plan)
 - [Learning Validation](Learning-Validation)
 - [Demo Runbook](Demo-Runbook)
+- [Product Architecture](Product-Architecture)
 
 **调研**
 - [Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy)
