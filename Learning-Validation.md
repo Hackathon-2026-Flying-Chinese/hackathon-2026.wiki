@@ -10,7 +10,7 @@
 | 真实跨任务复查 | SQLite Gap 状态、纠正/反思、不同 artifact 复查、失败重新打开、重启后保留 | API 状态机测试；Chrome JPY → KWD → closed，刷新后仍保留 | 本地通过；即时迁移，不冒充多日保持；人工解释仍待盲评 |
 | 公平小实验与总耗时 | 区组分配、正常自查对照、固定练习窗口、陌生任务、延迟阶段、盲评导出与报告 | 4 个合成会话完整跑通、20 条盲评记录导出；空真人报告 n=0 | 套件通过；尚未招募真人，未得到有效性或省时结论 |
 
-当前代码位置：本地 `viva-learning-validation` checkout，分支 `codex/viva-learning-validation`。源码发布状态与 commit 在本页验收记录中更新；不要把本地实现误认作 main 已合并或线上部署。
+当前源码已发布到 [codex/viva-learning-validation](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/tree/codex/viva-learning-validation)，实现 commit `0ae63b8`，含 CI 的分支 HEAD `eccc401`。**未合并 main，未公开部署**；本地 checkout 为 `viva-learning-validation`。
 
 ## 2. 标准答案与评分 contract
 
@@ -74,9 +74,11 @@ demo 的复查立刻发生，只说明软件能记录即时迁移。真人保持
 
 ## 5. 运行命令
 
-在实现 checkout 中执行（Python 3.11+，uv）：
+获取实现分支后运行（Python 3.11+，uv）：
 
 ```sh
+git clone --branch codex/viva-learning-validation https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026.git viva-learning-validation
+cd viva-learning-validation
 uv sync --frozen
 uv run uvicorn viva.app:app --host 127.0.0.1 --port 8765
 ```
@@ -109,5 +111,6 @@ git diff --check
 - 4 个合成会话完整跑通，导出 20 条盲评测评记录；human_participants=0。
 - Chrome 实测：JPY 错误业务判断 → 三维分开反馈 → 记录纠正 → KWD 新任务 → Gap closed → 刷新仍保留。修正 favicon 后浏览器控制台无错误。
 - 真人有效性、真实平均总耗时、mentor 评分、付费/采用验证：**未运行**。
-- 本地源码 commit：`0ae63b8b0bde60b705ec353ec29706d1e8226aba`，分支 `codex/viva-learning-validation`；当前尚未推送代码分支，未合并 main、未部署。Wiki 自身通过 Git history 追踪。
+- 源码已推送：实现 commit `0ae63b8b0bde60b705ec353ec29706d1e8226aba`，分支 HEAD `eccc40155099a9ef3e85f6cf0e87e2ecc0850eae`；未合并 main、未部署。Wiki 自身通过 Git history 追踪。
+- [远端 CI run 36527162601](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/actions/runs/36527162601)：对 HEAD `eccc401` 状态 completed / success，运行 14 项测试、合成 pilot、JS 语法与 diff 检查。
 - Chrome 另外验证了 study 同意/加入、baseline 提交、练习反馈与固定窗口到期后自动进入陌生任务；这次浏览器会话也是 synthetic QA。
