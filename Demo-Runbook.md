@@ -297,7 +297,8 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 2. **AI 访谈**：根据本题的任务上下文和学员刚才的选择，提出 1 个解释性问题；根据学员的回答，**最多再追问 1 次**。
 3. 学员用**语音作答**；摄像头**由学员自己选择**是否开启（默认关闭）。音频（和视频）被录下，本地转写，带分段时间戳。
 4. 揭晓：三项客观结果与之前相同，都是确定性评分。Gap 打开。
-5. **senior 复核**：在复核视图里回放 AI 标出的片段，写一句纠正。纠正写入这个 Gap 的记录，标注作者角色为 senior。
+5. **senior 复核**：在复核视图里回放 AI 标出的片段，写一句纠正。纠正写入这个 Gap 的记录，作者角色由服务器根据 reviewer 链接确定为 senior（见 9.4）。
+   - **为什么这里第一次失败就进复核：** JPY 任务模拟的是 Mia 第一次改手续费函数，触发分 R3 × N3 × G3 = 27，属于**完整档**。按规则，完整档首次失败就可以复核（[Viva Plan](Viva-Plan) 4.4）。**一般档位首次失败只给反馈和再答一次的机会，不进 senior 队列。** 实现时每个任务带一个 `tier` 字段，不要写成"所有首次失败都找 senior"。
 6. 学员看到 senior 的纠正，写自己的反思，进入**新任务**复查；三项全对，Gap 才关闭。
 
 "摄像头由学员选择"和"产品不实现录像"是两回事：**录像、录音和回放能力都必须实现**，开不开摄像头是学员的选择。
@@ -308,14 +309,14 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 |---|---|
 | 访谈发生在客观答案锁定之后、揭晓之前 | 服务器状态机新增 `interview` 阶段；锁定后不能再改三项答案 |
 | LLM 只出问题，**不评分、不改评分规则** | 三项客观分仍由 `grade()` 决定；LLM 的输出只进入 `interview_turns` 表 |
-| 问题必须基于本题上下文 | 输入只有：本题的 contract、币种、代码片段、学员的三项选择和信心值；输出为 JSON schema：`{question, targets, needs_follow_up}` |
+| 问题必须基于本题上下文 | **首问输入**：本题的 contract、币种、代码片段、学员的三项选择和信心值、当前轮次（1）。**追问输入**：首问的全部输入，加上本次访谈的上一轮问题、学员回答的转写、当前轮次（2）。两种输入都不包含实际输出、业务要求值或正确证据。输出为 JSON schema：`{question_type, question, targets, needs_follow_up}` |
 | 不泄题 | 服务器过滤：问题里出现本题的实际输出、业务要求值、"meets / violates" 这类判定词，或点名正确证据时，丢弃并改用模板问题 |
-| 一次只问一个问题，最多追问 1 次 | 代码检查：只允许一个问号；每题追问计数 ≤ 1 |
+| 一次只问一件事，最多追问 1 次 | **主要靠受限题型**：`question_type` 只能是三种之一，每种只要求一个动作：`why_rule`（解释为什么这个规则适用或不适用）、`which_evidence`（说出哪条证据支持结论）、`what_if`（某个条件变化后结果会怎样）。不在这三种之内的输出直接丢弃，改用模板问题。**辅助检查**：只有一个问号；不含"并且列出""以及"这类并列要求。追问计数 ≤ 1 由服务器强制执行 |
 | 网络或模型不可用时不中断演示 | 超时（例如 8 秒）或失败时，回退到概念包里的固定模板问题，并在界面上标注"template question" |
 | 可追溯 | 每轮记录：模型名、prompt 版本、输入的 hash、输出、是否被过滤或回退 |
 | 数据外发 | demo 只用合成任务，允许调用外部模型 API；**私有部署时改为客户批准的本地或客户云模型**（见 [Product Architecture](Product-Architecture) 第 5 节） |
 
-实验模式（`Join a study`）**不加入 AI 访谈，也不加入音视频**，保持 v4 已发布的协议不变，否则两组的条件就不再可比。
+实验模式（`Join a study`）**不加入 AI 访谈，也不加入音视频**，保持 v4 已发布的协议不变，否则两组的条件就不再可比。**证据范围要讲清楚：** 实验验证的是"预测 → 反馈 → 迁移"这套学习机制；它不能直接证明 AI 访谈、录像或 senior 纠正本身有效，展示时不要这样说。
 
 ### 9.3 音视频（必做）
 
@@ -330,7 +331,7 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 
 - **复核视图** `GET /review/{sid}`：用**单独的 reviewer 链接**（独立 token，和学员的 session token 不同）进入，模拟产品里"只有被指派的 reviewer 才能看"。页面标注 "demo reviewer role — not SSO"。
 - 内容：三项客观结果；AI 的每个问题和学员的回答转写；点击转写的某一段，音视频就跳到对应时间播放。
-- **提交纠正**：`POST /api/sessions/{sid}/corrections`，字段为 `{role: "senior", concept, attempt_id, media_ts, text}`。纠正写进 Gap 记录的 `corrections[]`，和学员的反思分开存储、分开显示。
+- **提交纠正**：`POST /api/sessions/{sid}/corrections`，请求体只有 `{concept, attempt_id, media_ts, text}`。**请求体里不接受 `role` 字段**：服务器根据请求携带的 reviewer token 确定角色是 senior，并核对这个 token 绑定的正是这个会话；学员的 session token 或其他会话的 reviewer token 一律拒绝。纠正写进 Gap 记录的 `corrections[]`，和学员的反思分开存储、分开显示。
 - 学员下一次进入该概念的新任务时，页面顶部显示 senior 的纠正。
 - 访问日志：谁（哪个 token）在什么时间打开了哪段媒体，学员页面可以看到。
 
@@ -359,7 +360,11 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 7. senior 纠正保存后挂在对应 Gap 上，学员在下一题能看到，并标注为 senior，和反思分开。
 8. Gap 只有在新任务三项全对时才关闭；刷新和重启后全部记录仍在；Leave session 后媒体文件被删除。
 9. 实验模式下没有摄像头开关、没有 AI 访谈、不保存媒体。
-10. 现有 14 项 unittest 继续通过，并为第 3、5、6、8、9 条新增测试。
+10. **学员的 session token 不能提交 senior 纠正**；请求体里带 `role` 字段也不会改变角色。
+11. **另一个会话的 reviewer token 不能读取或修改本会话**的复核视图、媒体和纠正。
+12. 任务的 `tier` 字段决定首次失败是否进入复核：JPY 演示任务为完整档，首次失败进入复核；非完整档任务首次失败只显示反馈。
+13. AI 访谈样例验收：准备 10 组不同的任务和回答，人工检查生成的首问和追问**每一条都只要求一件事**、属于三种题型之一、没有泄题。
+14. 现有 14 项 unittest 继续通过，并为第 3、5、6、8、9、10、11、12 条新增测试。
 
 ### 9.7 分工与工作量（估计）
 
