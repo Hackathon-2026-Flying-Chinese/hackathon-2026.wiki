@@ -345,7 +345,7 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 | 4 | AI 问："Why does two-decimal rounding satisfy this JPY payout?" 学员打开摄像头语音作答；AI 追问一次证据问题；学员作答 | 45 秒 |
 | 5 | 揭晓：三项分开反馈，Gap open | 20 秒 |
 | 6 | 切到 reviewer 链接：点击那句 "two decimals…" 回放，写纠正 "Use destination-currency precision (ISO 4217); a USD test can't prove JPY." | 35 秒 |
-| 7 | 回到学员：看到 senior 纠正 → 写反思 → KWD 新任务答对 → Gap closed → 刷新仍在 | 35 秒 |
+| 7 | 回到学员：看到 senior 纠正 → 写反思 → KWD 新任务答对 → Gap closed；熟练度 **1 → 2 级**，下次同类改动预计 3 × 2 × 2 = 12，**标准档** → 刷新仍在 | 40 秒 |
 
 讲稿里不要说"AI 从语气或表情判断理解"。音视频只给人看，不参与评分。
 
@@ -373,8 +373,32 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 | 音视频采集、转写、签名链接播放、删除 | 约半天 | 1 人 |
 | AI 访谈：状态机、LLM 调用、过滤与回退、日志 | 约半天 | 1 人 |
 | 复核视图与 senior 纠正、Gap 关联 | 约半天 | 1 人 |
+| 概念熟练度等级（9.8） | 约 2–3 小时 | 并入上一行的负责人，或由完成较早的一条线接手 |
 
 三条线可以在周三预筛后并行开发，**周三晚上前完成联调并跑完 9.6**，周四上午只录备用视频和封版。
+
+### 9.8 概念熟练度等级（v4.3，必做）
+
+规则见 [Viva Plan](Viva-Plan) 4.4"概念熟练度等级"。实现要点：
+
+- **存储**：新表 `concept_levels(session_id, concept, level, updated)`，以及 `level_events(session_id, concept, from, to, reason, attempt_id, at)`。demo 学员的币种精度从 **1 级**开始。
+- **规则**：
+  - 第一次失败：不变；
+  - 同概念**不同 artifact** 上复查通过：+1，最高 3；
+  - 复查仍失败：−1，最低 0，同时把该尝试放进 senior 复核队列；
+  - 原题重放：不变。
+- **显示**：结果页显示"币种精度：x / 3 级"和这次变化的原因；再显示"下一次同类改动预计档位"：R3 × N2（已经改过这个模块）× G（1 级及以下为 3，2 级为 2，3 级为 1）。0 级时按硬规则至少标准档。
+- **可见性**：只在学员自己的页面和他本人的 reviewer 复核视图里显示；没有任何跨学员的列表或排名。
+- **实验模式**：不显示等级，协议不变。
+
+**加进 9.6 的验收**：
+
+15. 第一次失败等级不变；新任务复查通过 +1；复查仍失败 −1 并进入 senior 队列；原题重放不变；等级不超出 0–3。
+16. 结果页的预计档位与 R × N × G 的计算一致；0 级时至少显示标准档。
+17. 每次等级变化都有 `level_events` 记录，刷新和重启后仍在。
+18. 实验模式不显示等级。
+
+**第 4 节可选失败分支的新讲法**：JPY 第一次失败（1 级不变）→ KWD 复查又失败 = 第二次失败 → **1 → 0 级**，界面显示"需要更多练习或人工支持"，这次尝试进入 senior 队列 → BHD 复查通过 → 0 → 1 级。
 
 ## 10. 备用录屏视频（放进 slides）
 
