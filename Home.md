@@ -10,6 +10,7 @@ FEIT Hackathon 2026 · Flying Chinese · Airwallex PS1 "Getting Good"
 |---|---|
 | [Viva Plan](Viva-Plan) | **主方案（单一事实来源）**：问题、用户、流程、评分、demo、验证、分工、路线图、评委问答 |
 | [Demo Runbook](Demo-Runbook) | 完整演示步骤、可复制答案、逐步讲稿、实验主持与排错 |
+| [Demo Build Plan](Demo-Build-Plan) | 到周四 13:30 的执行计划：接口先行、四条开发线、按小时时间表、验收对照、风险降级、已定事项 |
 | [Learning Validation](Learning-Validation) | 当前评分、真实复查、实验协议、运行命令与验收证据 |
 | [Product Architecture](Product-Architecture) | 最终产品形态（Web 工作台 + GitHub / Slack / MCP 入口）、从内部代码生成题目的流水线、数据安全与部署方式 |
 | [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy) | 竞品调研；STT 和 TTS 选型；摄像头与录音定位；数据安全设计 |
