@@ -30,6 +30,7 @@ FEIT Hackathon 2026 · Flying Chinese · Airwallex PS1 "Getting Good"
 | v4.1 | Wiki Git history | 29 Sep 2026 晚 | 新增 Product Architecture（产品形态、出题流水线、数据安全）；语音/录像规格与备用录屏；保持测评间隔按周四 12:00 截止调整；修正几处与实现不一致的描述 |
 | v4.2 | Wiki Git history | 29 Sep 2026 晚 | 锁定 demo 必做范围：有边界的 AI 访谈、语音与录像加回放、senior 纠正关联 Gap；作答统一在 Web；补齐数据外发许可、三种部署下的数据位置、PR 版本绑定与访问控制、TTS 边界；修正评分器与 GitHub 权限的旧说法 |
 | v4.3 | Wiki Git history | 29 Sep 2026 晚 | 合入 v3.1（两次答辩机会）并落实"扣分"为按概念 0–3 级熟练度（本人可见、不用于绩效，demo 实现完整逻辑）；统一 senior 复核时机（完整档例外）；AI 追问输入包含上一轮问答，一次一件事靠受限题型；senior 角色由服务器按 reviewer token 判定；写明实验的证据范围 |
+| v4.4 | Wiki Git history | 29 Sep 2026 晚 | 新增 Judgment Score（新任务首次作答、三项客观结果、按风险加权、最近 10 次）与个人成长趋势图；本人可见、负责人只看汇总、不用于绩效；demo 加标注 SYNTHETIC 的历史趋势图，合成数据不入库 |
 
 代码切片：[codex/viva-learning-validation](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/tree/codex/viva-learning-validation)；[CI 已通过](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/actions/runs/36527162601)。独立分支，未合并 main。
 

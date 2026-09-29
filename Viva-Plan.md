@@ -14,6 +14,8 @@
 >
 > **v4 本次范围：** 修正行为/业务 oracle 与三维评分；真实保存 Gap 并在不同 artifact 上复查；提供分组、计时、盲评导出和报告的可运行实验套件。真人尚未招募，学习效果未测得。实现与验收见 [Learning Validation](Learning-Validation)。
 >
+> **v4.4（29 Sep 晚）：** 新增 **Judgment Score**（0–100）：新任务上第一次作答的三项客观结果按风险加权，取最近 10 次；每个人看到自己的成长趋势图，负责人只看团队汇总，不用于绩效（4.4）。demo 显示真实会话的逐次结果，外加一张明确标注 SYNTHETIC 的历史趋势图。
+>
 > **v4.3（29 Sep 晚）：** v3.1 的"扣分"落实为**按概念的 0–3 级熟练度**：第一次失败不变，同概念新任务复查通过 +1，复查仍失败（第二次失败）−1 并交 senior；等级直接决定 G 和下次档位；本人及被指派的 reviewer 可查看相关概念等级，负责人只看汇总，不用于绩效（4.4）。本次 demo 实现完整逻辑。
 >
 > **v3.1 修改（wiki）：** 每次答辩最多**两次机会**：第一次未通过不扣分，拿到缺口报告，学习后进行第二次答辩；**第二次仍未通过则扣分**，并把具体风险交给 senior（3、4.1、4.4、14）。
@@ -254,6 +256,24 @@ v3.1 的"扣分"落实为**每个概念一个 0–3 级的熟练度等级**。�
 - **可见性**：本人能看到每个概念的等级和每次变化的原因；**该 PR 被指派的 reviewer 或 senior** 在复核时可以看到与这次复核**相关的概念**的等级和变化原因，看不到其他概念。负责人只看团队汇总，例如各等级的人数分布，看不到个人等级。**不用于绩效排名**，与 [Product Architecture](Product-Architecture) 第 5.3 节一致。
 - **下一次同类改动的预计档位** = R × N × G（按当前等级），在结果页显示，让"懂 = 更快"看得见。
 
+**Judgment Score（v4.4）：衡量"用 AI 工作时，自己的判断是否在变强"**
+
+AI 完成工作后，人要贡献的是判断：看懂它在做什么（Behavior）、判断是否符合业务规则（Requirement）、拿出证据（Evidence）。Judgment Score 把这三项在**没见过的新任务**上的表现汇总成一个 0–100 的读数。
+
+| 设计点 | 规则 |
+|---|---|
+| 计分单位 | 只算**新任务上的第一次作答**。重答、原题重放、实验模式的作答都不算 |
+| 单次得分 | 三项里答对的项数 ÷ 3 |
+| 加权 | 按该任务的风险 R（1–3）加权 |
+| 汇总 | 最近 10 次合格作答的加权平均 × 100；少于 5 次时显示"证据不足（n/5）" |
+| 信心校准 | 单独显示最近 10 次里"高信心却答错"的比例，不混入总分 |
+| 趋势 | 每次合格作答后记录一个点，画成本人的成长曲线；首页的对比对象是"4 周前的你"，不是别人 |
+| 难度校正 | 路线图：数据足够后按题目难度校正（类似国际象棋等级分：答对难题加得多）。黑客松版本不做 |
+
+- **和熟练度等级的分工**：熟练度等级按概念算，决定下次练什么、多频繁；Judgment Score 是总读数，只用来看趋势，**不触发任何东西**。
+- **可见性**：每个人只能看到**自己**的分数和趋势图。被指派的 reviewer 看的是相关概念的等级，不看分数。负责人只看团队汇总，例如团队中位数的变化和分布，看不到任何个人的分数或曲线。**不用于绩效排名**；路线图中的 Understanding Passport 如果使用它，由员工本人决定是否分享。
+- **分数本身需要验证**：它与人工盲评的一致性要在试点里检查；与返工率、事故率的关系需要长期数据，目前不宣称。实验的主指标"迁移两题客观分 0–6"就是这个分数在小组层面的版本，所以真人实验也能小范围检验它的区分度。
+
 
 ### 4.5 循环 A：senior 纠正（v4.2：本次 demo 做最小版；"30 秒"仍是待测目标）
 
@@ -457,6 +477,7 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 9. **Why buy it?** — Better onboarding judgment at acceptable cost is a hypothesis requiring user interviews and a team pilot.
 10. **Where is the AI?** (v4.2) — The model runs the interview: after the objective answers are locked, it asks a question grounded in the task and the learner's choices, and follows up once based on what they said. In the product it also drafts practice from the real diff. It cannot change how answers are graded — behaviour comes from running the code, the requirement from an independent reference. Question quality still needs checking, so we filter leaks, fall back to template questions, and let learners flag bad questions.
 11. **Does our code leave our infrastructure?** (v4.2) — Only if you allow it. Extraction and execution run in your own CI runner, and a per-repository egress policy decides whether a snippet may go to an external model at all; redaction is an extra layer, not the permission. With the customer-cloud or fully private deployment, the model, database, transcripts and recordings all stay in your environment. The GitHub App doesn't request repository contents access and doesn't call the diff endpoints, though its pull-request permission could technically read diffs — you can verify its calls in GitHub's audit log.
+12. **How do you know someone is actually getting better?** (v4.4) — The Judgment Score: on tasks they have never seen, how often they correctly read what the AI-built code does, judge it against the business rule, and pick the evidence — risk-weighted, first attempts only, trended against their own past. It's for the learner, not for ranking. Whether it tracks real-world outcomes is something a team pilot has to show; today we can only check it against blinded human review.
 
 ---
 
@@ -470,6 +491,7 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 - [x] **v4.2 锁定**：语音、录像（摄像头由学员选择开启）、时间戳回放、有边界的 AI 访谈、senior 纠正关联 Gap，均为本次 demo 必做；验收以 [Demo Runbook](Demo-Runbook) 9.6 为准。
 - [x] 所有正式作答在 Web；GitHub、Slack、MCP 只是入口（[Product Architecture](Product-Architecture) 第 3 节）。
 - [ ] 三条开发线的负责人：AI 访谈 / 音视频与回放 / senior 复核与纠正。
+- [x] **Judgment Score（v4.4 定）**：名称用 Judgment Score（不用 "ability score"，因为它只衡量对 AI 产出的判断，不是整体能力）；每个人看到自己的趋势图；demo 另加标注 SYNTHETIC 的历史趋势图（[Demo Runbook](Demo-Runbook) 9.9）。
 - [x] **第二次未通过的扣分规则（v4.3 定）**：按概念 0–3 级熟练度，第二次失败 −1、新任务复查通过 +1，直接决定 G；本人及被指派的 reviewer 可查看相关概念等级，负责人只看汇总，不用于绩效；"第二次答辩"＝同概念新任务复查；demo 实现完整逻辑（4.4、[Demo Runbook](Demo-Runbook) 9.8）。
 - [ ] 保持测评间隔：首轮能否在周三 11:00 前完成？否则按第 11 节改用 16 小时。
 - [ ] 后续多领域、风险触发、GitHub 集成由团队决定；产品形态以 [Product Architecture](Product-Architecture) 为准。
