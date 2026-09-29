@@ -8,6 +8,8 @@
 > 定位：把完成的工作变成可验证练习：预测代码行为、对照独立业务规则、选择证据、记录纠正，再在不同任务上复查同一概念。即时迁移和延迟保持分开报告。
 > 差异化假设：跨任务概念复查与可追溯的能力证据。竞品已有风险触发和学习反馈，不宣称它们只检查、不学习。
 >
+> **v4.1 补充（29 Sep 晚）：** 新增 [Product Architecture](Product-Architecture)（最终产品形态、从内部代码生成题目、数据安全）；语音作答和可选录像列入周三范围（规格见 [Demo Runbook](Demo-Runbook) 第 9 节），实验模式只保留转写；保持测评的间隔按周四 12:00 截止调整（第 11 节）；统一了几处与当前实现不一致的描述。
+>
 > **v4 本次范围：** 修正行为/业务 oracle 与三维评分；真实保存 Gap 并在不同 artifact 上复查；提供分组、计时、盲评导出和报告的可运行实验套件。真人尚未招募，学习效果未测得。实现与验收见 [Learning Validation](Learning-Validation)。
 >
 > **v3 相对 v2 的变化：** 采用团队提出的主干流程（风险 × 新颖度 × 熟练度决定是否答辩，答辩聚焦决策，通过就减少人工审核）；触发改为三因素评分加硬规则，分四档（4.3）；答辩定名为 **Decision Defense**，每次 2–3 道题：解释决策、选择证据、应对一个条件变化（4.2 ③④）；未通过先让本人重答一次，再把具体风险交给 senior（4.4）；demo、数据模型、评委问答同步更新。
@@ -135,7 +137,7 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
   3. **应对一个条件变化**（标准档和完整档必有）：条件变了（例如币种换成 JPY），**先写预测和信心，再由测试或沙箱揭晓**。
   - 轻量档只出 1 题：可执行的产出优先出第 3 类，否则出第 2 类。
 - **先预测，再揭晓（v2 核心交互）**：预测题和反事实题一律是"你先说结果（加一个信心值），再点运行"。沙箱跑出真实结果后，和你的预测并排显示。这里仅判行为预测；随后对照独立业务 contract。运行结果不是业务真值。
-- 文字或语音都可以，两者地位相同。语音为加分项：
+- 文字或语音都可以，两者地位相同。**状态（v4.1）：计划周三在"解释"一栏实现语音作答和可选录像，规格见 [Demo Runbook](Demo-Runbook) 第 9 节。** 演示模式保留录音，供复核视图按时间戳回放；实验模式只保留转写、不保留原始音视频，以保证盲评和"不收录音"的同意书承诺。设计要点：
   - STT（语音转文字）：按住说话 → 浏览器 `MediaRecorder` 录音 → 后端**本地** faster-whisper 转写（音频不交给第三方；用 `initial_prompt` 提示 JPY、KWD、ISO 4217 等专有词）。不用 Chrome 默认的 Web Speech，因为它会把音频发到云端。
   - TTS（文字转语音）：浏览器自带 `speechSynthesis`，只读问题文本；**问题文字同时显示在屏幕上**。
   - **一次只问一个问题，在代码里强制检查**，不只靠 prompt（NYU 语音口试研究的教训）。
@@ -150,7 +152,7 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
 **⑥ 输出**
 - **给个人**：理解缺口报告（哪里没懂，指向产出里的具体位置），加上能力画像的变化，以及待复查的缺口列表。
 - **给 senior**：需要复核的片段（带录音时间戳），见 4.5。
-- **给团队**：自动生成的 PR 描述、决策记录或审计备注，内容就是作答者自己的解释。
+- **给团队（路线图）**：审核摘要。AI 本来就能写 PR 描述，所以这里的价值不是"省掉写描述"，而是摘要里带着作答者本人的判断、所选证据和三项评分。
 - **给组织**：理解负债地图，显示哪些模块、哪些决策目前没有人能讲清；以及团队层面的能力分布。
 
 ### 4.3 触发策略（路线图，非当前切片；能力阈值仍待校准）
@@ -336,7 +338,9 @@ Gap 关闭线是不同 artifact 上客观三项全对，仅表示该概念的即
 | 实验工具 | CLI | 平衡随机分组、盲评 CSV、匿名结果报告；无公开管理 API |
 | 验证 | unittest + Chrome / Playwright | oracle、状态机、时间、隔离、持久化和浏览器流程 |
 
-不接真实 GitHub PR、不运行不可信代码、不收音视频或客户数据。通用沙箱、LLM 自适应出题、风险引擎、GitHub App、多领域评分、senior 工作台均为后续产品范围。
+不接真实 GitHub PR、不运行不可信代码、不收客户数据。音视频：当前未实现，周三计划加入（演示模式保留录音；实验模式只保留转写）。通用沙箱、LLM 自适应出题、风险引擎、GitHub App、多领域评分、senior 工作台均为后续产品范围。
+
+**完整产品形态与数据流**见 [Product Architecture](Product-Architecture)：核心是 Web 工作台，GitHub App、Slack 和 MCP server 是入口；出题时 LLM 只提议，行为 oracle 和业务 oracle 在客户自己的 CI runner 里验证；当前 `viva/tasks.py` 即一个单概念的"概念包"。
 
 ---
 
@@ -376,6 +380,7 @@ Gap 关闭线是不同 artifact 上客观三项全对，仅表示该概念的即
 | 周三 30 Sep 12:30 | Pre-screen：Slide 1 概览；Slide 2 Tech & Progress（技术、已完成项、Day 3 MVP）；Slide 3 可选流程/UI。竞品图不能挤掉必需项 |
 | 周三允许的开发/验证时间 | 核心功能、招募同意、首轮 baseline/练习/迁移 |
 | 周四 1 Oct 上午 | 必要复测、盲评、到期的保持测评、封版 |
+| **保持测评的间隔（v4.1）** | 默认 24 小时要求首轮在**周三 11:00 前**完成，才能赶上周四 12:00 截止，和预筛冲突。若首轮在周三下午进行，改用 16 小时间隔：例如周三 15:00–18:00 首轮 → 周四 07:00–10:00 保持测评 → 11:30 前出报告。**需要先改代码**：`viva/cli.py` 对真人 study 强制 `delay_seconds ≥ 86400`，要加一个显式参数（例如 `--overnight`，允许 ≥ 57600 秒，并把实际间隔写进报告）；不能用 `--synthetic` 绕过，否则真人数据会被标成合成数据。报告里写明实际间隔，不称作"24 小时保持" |
 | **周四 1 Oct 12:00** | **最终提交**；不再把开发或结果入 slides 排在下午 |
 | 周四 13:30 起 | 7 分钟展示 + 3 分钟 Q&A |
 
@@ -388,6 +393,7 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 ## 12. 规模化与愿景（回应"能否走出墨尔本"）
 
 - **不依赖本地**：纯软件，接入的是全球通用的开发和工作工具（GitHub、Jira、Slack）；支持多语言答辩，适合跨国和移民员工众多的团队。
+- **产品形态（v4.1）**：Web 工作台 + GitHub App（主入口）+ Slack + MCP server（在员工用的 AI 编码工具里查看缺口、申请练习，但不提供作答通道）。三种部署方式（区域 SaaS、客户自己的云、完全私有）见 [Product Architecture](Product-Architecture)。
 - **领域包（domain packs）**：能力 × 追问矩阵可以按行业扩展，例如支付工程、合规运营、数据分析、法律起草、咨询建模。跨行业需要重建业务 oracle、领域内容和评分校准，不能只换 prompt。
 - **路线图：**
   - Phase 0（黑客松）：一个支付概念、多个不同任务、真实复查与实验套件。
@@ -411,6 +417,8 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 7. **Does passing replace review?** — No. Bounded understanding evidence does not establish production correctness.
 8. **What is simulated?** — Payment tasks are synthetic. Automated participants are software QA. Demo transfer is immediate; retention needs a genuinely delayed session.
 9. **Why buy it?** — Better onboarding judgment at acceptable cost is a hypothesis requiring user interviews and a team pilot.
+10. **Where is the AI?** (v4.1) — In the product, an LLM drafts practice from the real diff: changed conditions, the applicable rule, evidence and distractors. It never decides the answer: behaviour comes from running the code, the requirement from an independent reference, both inside the customer's CI. That is why we built and verified the grading layer first.
+11. **Does our code leave our infrastructure?** (v4.1) — Extraction, redaction and execution run in your own CI runner. Only a redacted snippet goes to the model, which can be a zero-retention API, a model in your own cloud region, or an open-weight model you host. The GitHub App needs no code-read permission.
 
 ---
 
@@ -420,7 +428,10 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 - [x] 本次完成三维评分、跨任务复查、可运行实验套件；验收见 [Learning Validation](Learning-Validation)。
 - [x] 用户确认尚无参与者：先交付套件，不填造真人学习结果。
 - [ ] 招募 8 或 12 人与盲评 mentor，安排首轮和至少 24 小时后的返回。
-- [ ] 同名 Viva 是否改名，后续多领域/风险触发/GitHub 集成由团队决定。
+- [ ] **命名：预筛前必须定**（明天 12:30 的 slides 要用）。同名 Viva 是否改名。
+- [ ] 语音作答 + 可选录像：按 [Demo Runbook](Demo-Runbook) 第 9 节在周三实现，还是只做语音？谁负责？
+- [ ] 保持测评间隔：首轮能否在周三 11:00 前完成？否则按第 11 节改用 16 小时。
+- [ ] 后续多领域、风险触发、GitHub 集成由团队决定；产品形态以 [Product Architecture](Product-Architecture) 为准。
 
 ## 参考
 - Stanford Digital Economy Lab, *Canaries in the Coal Mine?* August 2026 update — https://digitaleconomy.stanford.edu/news/canariesaug26/
