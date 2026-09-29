@@ -286,3 +286,66 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 | 公平实验与耗时 | [viva/cli.py](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/blob/eccc401/viva/cli.py) | [同一代码版本 CI 已通过](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/actions/runs/36527162601)：14 项测试、4 合成会话 | 真人试验未运行；本次文档更新未重复跑无变更的测试 |
 
 手册是演示与主持材料，不是新的产品功能承诺。源码分支尚未合并 main，也没有公开部署。
+
+## 9. 语音作答与录像（规格；实现并验证后再并入第 2 节主线）
+
+> v4.1 新增。**以下功能当前代码尚未实现**，第 2 节主线仍以文字作答为准。实现并在 Chrome 实测后，再把第 2 节第三步、第七步改成下面的版本，并在第 8 节登记证据。
+
+### 9.1 放在哪里
+
+只加在**解释**这一栏（"Explain the rule…"和反思框），三项客观题（预测、业务判断、证据）仍然点选或填数字，所以评分逻辑完全不变。
+
+| 模式 | 语音 | 录像 | 原始音视频 |
+|---|---|---|---|
+| 演示 `Try the learning loop` | 可用 | 可选，默认关闭 | 保存在本机 `data/media/`，**Leave session 时一并删除** |
+| 真人实验 `Join a study` | 可用 | **不提供** | 转写完成后**立即删除**，只保留转写文字。保证盲评 CSV 不暴露身份，也兑现同意书里"不收录音" |
+
+### 9.2 实现清单（给写代码的同学）
+
+**前端 `viva/static/app.js`**
+- 解释框旁加 🎙 按钮：点击开始、再点结束，`navigator.mediaDevices.getUserMedia({audio: true, video: cameraOn})` + `MediaRecorder`（webm/opus），单段最长 60 秒。localhost 属于安全上下文，浏览器允许麦克风。
+- 演示模式下显示"📹 同时录像"开关，默认关闭；实验模式下不渲染这个开关。
+- 录完上传后，把转写填进解释框。原始转写单独保存，本人可以修正错字，但修正版和原始版都会记录。
+- 题目旁加 🔊 按钮：`speechSynthesis.speak()` 朗读题目，文字同时一直显示在页面上。
+- 录音进行中时页脚改为："Recording on · demo only · stored on this machine · deleted when you leave"。
+
+**后端 `viva/app.py` 和 `viva/store.py`**
+- `POST /api/sessions/{sid}/media`（multipart：task_id、kind=audio|video、文件）。校验会话和当前任务；限制大小（例如 20 MB）。
+- 转写：`faster-whisper`（`base` 或 `small`，`compute_type="int8"`，CPU 即可），`initial_prompt="payout contract ISO 4217 decimal places HALF_UP JPY KWD BHD KRW AUD USD"`，返回全文和分段 `[{start, end, text}]`。
+- 新表 `media(session_id, task_id, kind, path, transcript, segments, created)`。实验模式下 `path` 为空：转写后立即删除文件。
+- `GET /api/sessions/{sid}/media/{id}`：只在演示模式、持有该 session 时可以播放。
+- `DELETE /api/sessions/{sid}` 同时删除 `data/media/{sid}/`（`data/` 已在 `.gitignore`）。
+- **复核视图** `GET /review/{sid}`（仅演示模式）：按题列出三项评分、预测和实际输出、转写；点击某一段转写，音视频就跳到对应时间播放。这是 senior 工作台的最小雏形，页面上标注"demo reviewer view"。
+
+**依赖与准备**
+- `uv add faster-whisper`；**今晚在有网络的地方预先下载模型**，比赛现场网络不可靠。
+- 在演示用的电脑上实测：20 秒语音的转写耗时、麦克风权限弹窗、录像文件大小。
+
+**测试（加进现有 unittest）**
+- 实验模式上传后磁盘上没有媒体文件，只剩转写。
+- Leave session 或删除会话后，媒体目录被清空。
+- 别的 session token 无法播放这段媒体。
+
+**工作量估计**：一人约半天。建议周三上午预筛之后开始，下午实验开始前冻结；如果来不及，只做语音不做录像。
+
+### 9.3 实现后，主线怎么改（不增加总时长）
+
+| 步骤 | 原来 | 改成 |
+|---|---|---|
+| 第三步 | 键入解释 | 打开 📹（演示），点 🎙 说："Two decimal places should work for every currency." 转写出现在框里，再点 Commit answer |
+| 第五步 | 键入反思 | 点 🎙 说出反思，转写落进反思框 |
+| 第七步之后 +20 秒 | — | 打开复核视图：三项评分、转写，点击"Two decimal places…"那一段，直接跳到那几秒回放。讲稿："A reviewer jumps straight to the sentence where the misunderstanding happened, instead of reading a transcript or watching a whole recording." |
+| 第一步 | 20 秒 | 压到 10 秒，把时间让给复核视图 |
+
+讲稿里不要说"AI 从语气或表情判断理解程度"。录像只给人看，不参与评分（见 [Viva Plan](Viva-Plan) 5.5）。
+
+## 10. 备用录屏视频（放进 slides）
+
+评委说过音视频可以用，但要**嵌在 slides 里**，因为第二天要现场讲（见 [Judge Q&A](Briefing-Judge-QA)）。
+
+| 视频 | 什么时候录 | 内容 | 用途 |
+|---|---|---|---|
+| **A. 30–60 秒进度片段** | **今晚**（当前文字版已能跑） | JPY 答错 → 三项分开反馈 → KWD 答对 → Gap closed → 刷新仍在 | 预筛 Slide 2 "Tech & Progress" 的证据：说明已经有可运行原型 |
+| **B. 3 分钟完整演示** | 周三语音功能冻结之后 | 第 2 节主线（含语音和复核视图），带旁白 | 决赛现场演示失败时的备用；也可以直接插在 slides 里播放 |
+
+录制要点：macOS 用 QuickTime（文件 → 新建屏幕录制，选项里打开麦克风）或 Cmd+Shift+5；浏览器缩放到 125% 让字看得清；关掉通知；导出 1080p MP4，控制在 100 MB 以内；在 slides 里设置为点击播放，并在展示用的电脑上实际试播一次。**视频里的所有数据都是合成任务**，片头打一行 "Synthetic payment tasks · local prototype"。
