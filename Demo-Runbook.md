@@ -287,57 +287,89 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 
 手册是演示与主持材料，不是新的产品功能承诺。源码分支尚未合并 main，也没有公开部署。
 
-## 9. 语音作答与录像（规格；实现并验证后再并入第 2 节主线）
+## 9. 下一版 demo：有边界的 AI 访谈 + 音视频 + senior 纠正（规格与验收）
 
-> v4.1 新增。**以下功能当前代码尚未实现**，第 2 节主线仍以文字作答为准。实现并在 Chrome 实测后，再把第 2 节第三步、第七步改成下面的版本，并在第 8 节登记证据。
+> v4.2。**以下均为必做范围，当前代码尚未实现。** 实现并按 9.6 逐条在 Chrome 实测通过后，再替换第 2 节主线，并在第 8 节登记证据。第 2 节现有文字版主线保留，作为实现未完成时的回退。
 
-### 9.1 放在哪里
+### 9.1 目标体验（一次完整循环）
 
-只加在**解释**这一栏（"Explain the rule…"和反思框），三项客观题（预测、业务判断、证据）仍然点选或填数字，所以评分逻辑完全不变。
+1. 学员提交三项客观答案（预测、业务判断、证据），**答案先锁定、暂不揭晓**。
+2. **AI 访谈**：根据本题的任务上下文和学员刚才的选择，提出 1 个解释性问题；根据学员的回答，**最多再追问 1 次**。
+3. 学员用**语音作答**；摄像头**由学员自己选择**是否开启（默认关闭）。音频（和视频）被录下，本地转写，带分段时间戳。
+4. 揭晓：三项客观结果与之前相同，都是确定性评分。Gap 打开。
+5. **senior 复核**：在复核视图里回放 AI 标出的片段，写一句纠正。纠正写入这个 Gap 的记录，标注作者角色为 senior。
+6. 学员看到 senior 的纠正，写自己的反思，进入**新任务**复查；三项全对，Gap 才关闭。
 
-| 模式 | 语音 | 录像 | 原始音视频 |
-|---|---|---|---|
-| 演示 `Try the learning loop` | 可用 | 可选，默认关闭 | 保存在本机 `data/media/`，**Leave session 时一并删除** |
-| 真人实验 `Join a study` | 可用 | **不提供** | 转写完成后**立即删除**，只保留转写文字。保证盲评 CSV 不暴露身份，也兑现同意书里"不收录音" |
+"摄像头由学员选择"和"产品不实现录像"是两回事：**录像、录音和回放能力都必须实现**，开不开摄像头是学员的选择。
 
-### 9.2 实现清单（给写代码的同学）
+### 9.2 AI 访谈的边界（写进代码，而不只是 prompt）
 
-**前端 `viva/static/app.js`**
-- 解释框旁加 🎙 按钮：点击开始、再点结束，`navigator.mediaDevices.getUserMedia({audio: true, video: cameraOn})` + `MediaRecorder`（webm/opus），单段最长 60 秒。localhost 属于安全上下文，浏览器允许麦克风。
-- 演示模式下显示"📹 同时录像"开关，默认关闭；实验模式下不渲染这个开关。
-- 录完上传后，把转写填进解释框。原始转写单独保存，本人可以修正错字，但修正版和原始版都会记录。
-- 题目旁加 🔊 按钮：`speechSynthesis.speak()` 朗读题目，文字同时一直显示在页面上。
-- 录音进行中时页脚改为："Recording on · demo only · stored on this machine · deleted when you leave"。
+| 规则 | 实现方式 |
+|---|---|
+| 访谈发生在客观答案锁定之后、揭晓之前 | 服务器状态机新增 `interview` 阶段；锁定后不能再改三项答案 |
+| LLM 只出问题，**不评分、不改评分规则** | 三项客观分仍由 `grade()` 决定；LLM 的输出只进入 `interview_turns` 表 |
+| 问题必须基于本题上下文 | 输入只有：本题的 contract、币种、代码片段、学员的三项选择和信心值；输出为 JSON schema：`{question, targets, needs_follow_up}` |
+| 不泄题 | 服务器过滤：问题里出现本题的实际输出、业务要求值、"meets / violates" 这类判定词，或点名正确证据时，丢弃并改用模板问题 |
+| 一次只问一个问题，最多追问 1 次 | 代码检查：只允许一个问号；每题追问计数 ≤ 1 |
+| 网络或模型不可用时不中断演示 | 超时（例如 8 秒）或失败时，回退到概念包里的固定模板问题，并在界面上标注"template question" |
+| 可追溯 | 每轮记录：模型名、prompt 版本、输入的 hash、输出、是否被过滤或回退 |
+| 数据外发 | demo 只用合成任务，允许调用外部模型 API；**私有部署时改为客户批准的本地或客户云模型**（见 [Product Architecture](Product-Architecture) 第 5 节） |
 
-**后端 `viva/app.py` 和 `viva/store.py`**
-- `POST /api/sessions/{sid}/media`（multipart：task_id、kind=audio|video、文件）。校验会话和当前任务；限制大小（例如 20 MB）。
-- 转写：`faster-whisper`（`base` 或 `small`，`compute_type="int8"`，CPU 即可），`initial_prompt="payout contract ISO 4217 decimal places HALF_UP JPY KWD BHD KRW AUD USD"`，返回全文和分段 `[{start, end, text}]`。
-- 新表 `media(session_id, task_id, kind, path, transcript, segments, created)`。实验模式下 `path` 为空：转写后立即删除文件。
-- `GET /api/sessions/{sid}/media/{id}`：只在演示模式、持有该 session 时可以播放。
-- `DELETE /api/sessions/{sid}` 同时删除 `data/media/{sid}/`（`data/` 已在 `.gitignore`）。
-- **复核视图** `GET /review/{sid}`（仅演示模式）：按题列出三项评分、预测和实际输出、转写；点击某一段转写，音视频就跳到对应时间播放。这是 senior 工作台的最小雏形，页面上标注"demo reviewer view"。
+实验模式（`Join a study`）**不加入 AI 访谈，也不加入音视频**，保持 v4 已发布的协议不变，否则两组的条件就不再可比。
 
-**依赖与准备**
-- `uv add faster-whisper`；**今晚在有网络的地方预先下载模型**，比赛现场网络不可靠。
-- 在演示用的电脑上实测：20 秒语音的转写耗时、麦克风权限弹窗、录像文件大小。
+### 9.3 音视频（必做）
 
-**测试（加进现有 unittest）**
-- 实验模式上传后磁盘上没有媒体文件，只剩转写。
-- Leave session 或删除会话后，媒体目录被清空。
-- 别的 session token 无法播放这段媒体。
+- **前端**：`getUserMedia({audio: true, video: cameraOn})` + `MediaRecorder`（webm），单段最长 60 秒；摄像头开关默认关闭，开启时显示预览；录音中页脚显示"Recording on · demo · stored on this machine"。
+- **后端**：`POST /api/sessions/{sid}/media` 上传；本地 `faster-whisper` 转写（`base` 或 `small`，int8，CPU；`initial_prompt` 加入币种和 contract 术语），返回全文和分段时间戳。文件存到 `data/media/{sid}/`（已被 gitignore）。
+- **播放**：只能通过**短期签名链接**（HMAC，例如 5 分钟过期）访问媒体，每次签发都记日志。这是模拟产品里私有存储加短期授权链接的做法。
+- **TTS**：朗读 AI 的问题。只使用 `SpeechSynthesisVoice.localService === true` 的本地声音；没有本地声音就不朗读，只显示文字。浏览器的远程声音会把问题文本发给第三方。
+- **删除**：Leave session 或删除会话时，一并删除媒体目录。
+- **依赖**：`uv add faster-whisper`；今晚在有网络的地方**预先下载模型**。
 
-**工作量估计**：一人约半天。建议周三上午预筛之后开始，下午实验开始前冻结；如果来不及，只做语音不做录像。
+### 9.4 senior 复核与纠正（必做）
 
-### 9.3 实现后，主线怎么改（不增加总时长）
+- **复核视图** `GET /review/{sid}`：用**单独的 reviewer 链接**（独立 token，和学员的 session token 不同）进入，模拟产品里"只有被指派的 reviewer 才能看"。页面标注 "demo reviewer role — not SSO"。
+- 内容：三项客观结果；AI 的每个问题和学员的回答转写；点击转写的某一段，音视频就跳到对应时间播放。
+- **提交纠正**：`POST /api/sessions/{sid}/corrections`，字段为 `{role: "senior", concept, attempt_id, media_ts, text}`。纠正写进 Gap 记录的 `corrections[]`，和学员的反思分开存储、分开显示。
+- 学员下一次进入该概念的新任务时，页面顶部显示 senior 的纠正。
+- 访问日志：谁（哪个 token）在什么时间打开了哪段媒体，学员页面可以看到。
 
-| 步骤 | 原来 | 改成 |
+### 9.5 实现后，主线怎么走（约 3 分 30 秒，放在 7 分钟展示里）
+
+| 步骤 | 内容 | 时间 |
 |---|---|---|
-| 第三步 | 键入解释 | 打开 📹（演示），点 🎙 说："Two decimal places should work for every currency." 转写出现在框里，再点 Commit answer |
-| 第五步 | 键入反思 | 点 🎙 说出反思，转写落进反思框 |
-| 第七步之后 +20 秒 | — | 打开复核视图：三项评分、转写，点击"Two decimal places…"那一段，直接跳到那几秒回放。讲稿："A reviewer jumps straight to the sentence where the misunderstanding happened, instead of reading a transcript or watching a whole recording." |
-| 第一步 | 20 秒 | 压到 10 秒，把时间让给复核视图 |
+| 1 | 首页一句话 | 10 秒 |
+| 2 | JPY 工单：contract 和代码 | 20 秒 |
+| 3 | 提交三项（故意：预测对，但判断和证据错），答案锁定 | 25 秒 |
+| 4 | AI 问："Why does two-decimal rounding satisfy this JPY payout?" 学员打开摄像头语音作答；AI 追问一次证据问题；学员作答 | 45 秒 |
+| 5 | 揭晓：三项分开反馈，Gap open | 20 秒 |
+| 6 | 切到 reviewer 链接：点击那句 "two decimals…" 回放，写纠正 "Use destination-currency precision (ISO 4217); a USD test can't prove JPY." | 35 秒 |
+| 7 | 回到学员：看到 senior 纠正 → 写反思 → KWD 新任务答对 → Gap closed → 刷新仍在 | 35 秒 |
 
-讲稿里不要说"AI 从语气或表情判断理解程度"。录像只给人看，不参与评分（见 [Viva Plan](Viva-Plan) 5.5）。
+讲稿里不要说"AI 从语气或表情判断理解"。音视频只给人看，不参与评分。
+
+### 9.6 验收清单（全部通过才替换第 2 节）
+
+1. 摄像头默认关闭；开启后有预览；关闭时只录音也能完成整个流程。
+2. 录音上传后在本机完成转写，显示分段时间戳；断网时转写仍可用。
+3. AI 的问题引用了本题的币种和 contract，**不包含**实际输出、业务要求值、判定词或正确证据的名字；每题最多追问 1 次。
+4. 断开模型 API 后，访谈回退到模板问题，流程不中断，界面有标注。
+5. 三项客观分与没有访谈时完全一致（同一答案，同一结果）。
+6. reviewer 链接能打开复核视图；学员的 session 链接不能打开；媒体只能通过会过期的链接播放；每次访问都有日志。
+7. senior 纠正保存后挂在对应 Gap 上，学员在下一题能看到，并标注为 senior，和反思分开。
+8. Gap 只有在新任务三项全对时才关闭；刷新和重启后全部记录仍在；Leave session 后媒体文件被删除。
+9. 实验模式下没有摄像头开关、没有 AI 访谈、不保存媒体。
+10. 现有 14 项 unittest 继续通过，并为第 3、5、6、8、9 条新增测试。
+
+### 9.7 分工与工作量（估计）
+
+| 模块 | 估计 | 建议 |
+|---|---|---|
+| 音视频采集、转写、签名链接播放、删除 | 约半天 | 1 人 |
+| AI 访谈：状态机、LLM 调用、过滤与回退、日志 | 约半天 | 1 人 |
+| 复核视图与 senior 纠正、Gap 关联 | 约半天 | 1 人 |
+
+三条线可以在周三预筛后并行开发，**周三晚上前完成联调并跑完 9.6**，周四上午只录备用视频和封版。
 
 ## 10. 备用录屏视频（放进 slides）
 
@@ -346,6 +378,6 @@ uv run python -m viva.cli report STUDY_CODE --reviews data/review-human/blind-re
 | 视频 | 什么时候录 | 内容 | 用途 |
 |---|---|---|---|
 | **A. 30–60 秒进度片段** | **今晚**（当前文字版已能跑） | JPY 答错 → 三项分开反馈 → KWD 答对 → Gap closed → 刷新仍在 | 预筛 Slide 2 "Tech & Progress" 的证据：说明已经有可运行原型 |
-| **B. 3 分钟完整演示** | 周三语音功能冻结之后 | 第 2 节主线（含语音和复核视图），带旁白 | 决赛现场演示失败时的备用；也可以直接插在 slides 里播放 |
+| **B. 3 分 30 秒完整演示** | 周三晚上 9.6 验收通过之后 | 9.5 主线（AI 访谈、音视频、senior 纠正、新任务复查），带旁白 | 决赛现场演示失败时的备用；也可以直接插在 slides 里播放 |
 
 录制要点：macOS 用 QuickTime（文件 → 新建屏幕录制，选项里打开麦克风）或 Cmd+Shift+5；浏览器缩放到 125% 让字看得清；关掉通知；导出 1080p MP4，控制在 100 MB 以内；在 slides 里设置为点击播放，并在展示用的电脑上实际试播一次。**视频里的所有数据都是合成任务**，片头打一行 "Synthetic payment tasks · local prototype"。

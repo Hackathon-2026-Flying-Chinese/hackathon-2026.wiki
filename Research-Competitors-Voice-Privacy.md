@@ -64,7 +64,7 @@
 |---|---|---|---|
 | **Whisper**（OpenAI 开源模型） | 可以在自己机器上跑（faster-whisper、whisper.cpp），也可以调 API | 本地跑时音频不出机器；多语言好，中文作答也能转；自带分段时间戳；可以用 `initial_prompt` 提示专有词（JPY、KWD、ISO 4217、convert_with_fee） | 不是边说边出字，要录完一段再转；大模型在 CPU 上慢，要先在自己电脑上测 |
 | **Web Speech API**（浏览器自带 `SpeechRecognition`） | 浏览器内置，免费，实时出字 | 零搭建 | **Chrome 默认把音频发到云端识别**（新版有 `processLocally` 本地模式，但支持的语言和浏览器有限）；Firefox 基本不支持；口音和术语识别较差 |
-| **浏览器 TTS**（`speechSynthesis`） | 浏览器内置朗读 | 免费、零延迟、零搭建 | 声音偏机械；部分"在线声音"也走网络，但读的只是问题文本，敏感度低 |
+| **浏览器 TTS**（`speechSynthesis`） | 浏览器内置朗读 | 免费、零延迟、零搭建 | 声音偏机械；部分声音是远程服务，会把问题文本发出去。问题文本来自内部代码和业务规则，同样敏感，所以只用本地声音（`localService`）或客户批准的 TTS（v4.2 更正） |
 
 **黑客松建议：** 按住说话（push-to-talk）→ 浏览器 `MediaRecorder` 录音 → 上传后端 → 本地 faster-whisper 转写 → 文字进入 Interviewer。**同时在屏幕上显示问题文字**，一次只问一个问题，在代码里强制检查（NYU 的教训）。文字作答始终保留，作为同等选项。
 

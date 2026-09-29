@@ -8,6 +8,8 @@
 > 定位：把完成的工作变成可验证练习：预测代码行为、对照独立业务规则、选择证据、记录纠正，再在不同任务上复查同一概念。即时迁移和延迟保持分开报告。
 > 差异化假设：跨任务概念复查与可追溯的能力证据。竞品已有风险触发和学习反馈，不宣称它们只检查、不学习。
 >
+> **v4.2 锁定范围（29 Sep 晚）：** 本次 demo **必做**：① 有边界的 AI 访谈（客观答案锁定后，按任务上下文提 1 问、按回答最多追问 1 次，模型不评分）；② 语音、录像和按时间戳回放（摄像头由学员选择开启，但录像能力必须实现）；③ senior 在复核视图回放并提交纠正，纠正关联到 Gap；④ 新任务复查关闭 Gap。规格与验收见 [Demo Runbook](Demo-Runbook) 第 9 节。所有正式作答都在 Web 完成，GitHub 和 Slack 只是入口。数据外发许可、三种部署下的数据位置、PR 版本绑定和访问控制见 [Product Architecture](Product-Architecture)。实验模式协议不变（不加 AI 访谈和音视频）。
+>
 > **v4.1 补充（29 Sep 晚）：** 新增 [Product Architecture](Product-Architecture)（最终产品形态、从内部代码生成题目、数据安全）；语音作答和可选录像列入周三范围（规格见 [Demo Runbook](Demo-Runbook) 第 9 节），实验模式只保留转写；保持测评的间隔按周四 12:00 截止调整（第 11 节）；统一了几处与当前实现不一致的描述。
 >
 > **v4 本次范围：** 修正行为/业务 oracle 与三维评分；真实保存 Gap 并在不同 artifact 上复查；提供分组、计时、盲评导出和报告的可运行实验套件。真人尚未招募，学习效果未测得。实现与验收见 [Learning Validation](Learning-Validation)。
@@ -108,7 +110,7 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
  ┌────────────┬──────────────┬─────────────────────┬──────────────────────────┐
 免答辩 S≤3      轻量 4–8        标准 9–17               完整 18–27
 正常提交        1 道题          Decision Defense         Decision Defense
-（5% 随机抽查）  PR 评论里异步    2–3 道题，2–5 分钟        + senior 必看审核摘要
+（5% 随机抽查）  Web 快速作答    2–3 道题，2–5 分钟        + senior 必看审核摘要
                  └──────────────┴──────────┬──────────┘
                                            ↓
                Decision Defense：① 解释决策 ② 选择证据 ③ 应对一个条件变化
@@ -159,16 +161,18 @@ v3 采用团队提出的主干（按"风险 × 新颖度 × 熟练度"决定要�
   3. **应对一个条件变化**（标准档和完整档必有）：条件变了（例如币种换成 JPY），**先写预测和信心，再由测试或沙箱揭晓**。
   - 轻量档只出 1 题：可执行的产出优先出第 3 类，否则出第 2 类。
 - **先预测，再揭晓（v2 核心交互）**：预测题和反事实题一律是"你先说结果（加一个信心值），再点运行"。沙箱跑出真实结果后，和你的预测并排显示。这里仅判行为预测；随后对照独立业务 contract。运行结果不是业务真值。
-- 文字或语音都可以，两者地位相同。**状态（v4.1）：计划周三在"解释"一栏实现语音作答和可选录像，规格见 [Demo Runbook](Demo-Runbook) 第 9 节。** 演示模式保留录音，供复核视图按时间戳回放；实验模式只保留转写、不保留原始音视频，以保证盲评和"不收录音"的同意书承诺。设计要点：
+- **有边界的 AI 访谈（v4.2，本次 demo 必做）**：三项客观答案锁定后、揭晓前，模型根据本题上下文和学员的选择提 1 个解释性问题，根据回答最多追问 1 次。一次一问、追问上限、泄题过滤、失败回退到模板问题都在服务器代码里强制执行；模型不打分、不改判分规则。规格见 [Demo Runbook](Demo-Runbook) 9.2。
+- 文字、语音、语音加录像都可以作答，地位相同。**状态（v4.2）：语音、录像和按时间戳回放为本次 demo 必做；摄像头默认关闭，由学员选择开启。** 演示模式保留音视频，供 senior 回放；实验模式协议不变，不加入音视频。设计要点：
   - STT（语音转文字）：按住说话 → 浏览器 `MediaRecorder` 录音 → 后端**本地** faster-whisper 转写（音频不交给第三方；用 `initial_prompt` 提示 JPY、KWD、ISO 4217 等专有词）。不用 Chrome 默认的 Web Speech，因为它会把音频发到云端。
-  - TTS（文字转语音）：浏览器自带 `speechSynthesis`，只读问题文本；**问题文字同时显示在屏幕上**。
+  - TTS（文字转语音）：只使用浏览器的**本地声音**（`SpeechSynthesisVoice.localService`），或客户批准的 TTS；否则不朗读。浏览器的远程声音会把问题文本发给第三方，问题文本本身也属于敏感数据。**问题文字始终显示在屏幕上**。
   - **一次只问一个问题，在代码里强制检查**，不只靠 prompt（NYU 语音口试研究的教训）。
 - **自适应**：回答太浅就往下追一层（v3 起每题最多追 1 次，保证 2–5 分钟）；回答已经很深就跳到下一题。
 - 练习阶段给具体反馈，测评阶段双方统一不揭晓。信心值单独记录，不替代正确性评分。
 - 每题请作答者报一个信心值（低/中/高），用来做校准。
 
 **⑤ 评分（Grader）**
-- 评分器和提问器使用不同的 prompt，互相隔离；每个评分结论都要引用作答原文作为证据。
+- **客观三项（Behavior / Requirement / Evidence）由确定性代码评分**，不经过模型。
+- 解释部分（Reasoning）目前由不知道分组的人工评审。以后如果用模型**辅助**起草 Reasoning 评审，它的 prompt 与访谈模型分开，每条意见须引用作答原文，并标注"AI draft"，由人确认；模型不单独决定分数。
 - 具体规则见第 5 节。
 
 **⑥ 输出**
@@ -199,7 +203,7 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 | S | 档位 | 做什么 | 时间 |
 |---|---|---|---|
 | 1–3 | **免答辩** | 正常提交；其中约 5% 随机抽一道轻量题（防止钻空子，也用来校准评分） | 0 |
-| 4–8 | **轻量** | 1 道题，在 PR 评论里异步作答 | 约 1 分钟 |
+| 4–8 | **轻量** | 1 道题；从 PR check 或 Slack 提醒点链接进入 Web 作答（不在评论或 Slack 里作答） | 约 1 分钟 |
 | 9–17 | **标准** | Decision Defense，2–3 道题 | 2–5 分钟 |
 | 18–27 | **完整** | 标准 + senior **无论通过与否**都看一眼审核摘要 | 2–5 分钟，senior 另加 1–2 分钟 |
 
@@ -244,7 +248,7 @@ G 按领域算的原因：前端老手第一次改清结算代码，在支付领
 
 **为什么给两次机会、第二次才扣分：** 第一次失败正是题目要的"做砸了、被纠正"，不应受罚，否则员工会回避有难度的任务；拿到报告后仍然没搞懂，说明捷径走到了底，扣分让"捷径变成损失"（make the shortcut feel like the loss）。也不一失败就直接交给 senior，否则 senior 会变成瓶颈，而员工也跳过了"自己搞懂"这一步。
 
-### 4.5 循环 A：senior 纠正（路线图；30 秒仅为待测目标）
+### 4.5 循环 A：senior 纠正（v4.2：本次 demo 做最小版；"30 秒"仍是待测目标）
 
 - 缺口报告同时推给指定的 senior。AI 在每个缺口上标出**作答原文和录音时间戳**，senior 点一下就跳到那一段（Whisper 自带分段时间戳）。
 - senior 写一句纠正或补充，例如"舍入位数要按币种查 ISO 4217，不能写死"。这句话：
@@ -361,13 +365,15 @@ Gap 关闭线是不同 artifact 上客观三项全对，仅表示该概念的即
 | 实验工具 | CLI | 平衡随机分组、盲评 CSV、匿名结果报告；无公开管理 API |
 | 验证 | unittest + Chrome / Playwright | oracle、状态机、时间、隔离、持久化和浏览器流程 |
 
-不接真实 GitHub PR、不运行不可信代码、不收客户数据。音视频：当前未实现，周三计划加入（演示模式保留录音；实验模式只保留转写）。通用沙箱、LLM 自适应出题、风险引擎、GitHub App、多领域评分、senior 工作台均为后续产品范围。
+不接真实 GitHub PR、不运行不可信代码、不收客户数据。**周三必做（尚未实现）**：有边界的 AI 访谈、语音与录像加时间戳回放、senior 复核视图与纠正（见 [Demo Runbook](Demo-Runbook) 第 9 节）。从真实 PR 出题、通用沙箱、风险引擎、GitHub App、SSO、多领域评分为后续产品范围。
 
 **完整产品形态与数据流**见 [Product Architecture](Product-Architecture)：核心是 Web 工作台，GitHub App、Slack 和 MCP server 是入口；出题时 LLM 只提议，行为 oracle 和业务 oracle 在客户自己的 CI runner 里验证；当前 `viva/tasks.py` 即一个单概念的"概念包"。
 
 ---
 
 ## 9. Demo 脚本（约 3 分钟，放在完整 7 分钟展示内）
+
+> v4.2：下面是**当前代码**能跑的文字版主线。实现 AI 访谈、音视频和 senior 纠正并通过验收后，主线换成 [Demo Runbook](Demo-Runbook) 9.5（约 3 分 30 秒）；下面这一版作为回退。
 
 1. 明确 JPY 工单的金额、固定费、汇率、目标小数位和舍入规则。
 2. 预测实际输出 119928.09，但误判符合规则并选择仅覆盖 USD 的测试。
@@ -408,7 +414,7 @@ Gap 关闭线是不同 artifact 上客观三项全对，仅表示该概念的即
 | 周四 13:30 起 | 7 分钟展示 + 3 分钟 Q&A |
 
 briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。若主办方另发正式更新，以最新通知为准。
-优先级：评分 contract → 真实 Gap 复查 → 实验/盲评 → 展示。语音、AML、经理仪表盘、Passport 暂留路线图。
+优先级：评分 contract → 真实 Gap 复查（已完成）→ **周三并行三条线：AI 访谈 / 音视频与回放 / senior 复核与纠正**（周三晚按 Runbook 9.6 验收）→ 实验与盲评 → 录备用视频、封版。AML、经理仪表盘、Passport 留在路线图。
 建议角色：实现验证、标准答案审核、实验主持、盲评 mentor、pitch；尚无真人招募或 mentor 评分记录。
 
 ---
@@ -440,8 +446,8 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 7. **Does passing replace review?** — No. Bounded understanding evidence does not establish production correctness.
 8. **What is simulated?** — Payment tasks are synthetic. Automated participants are software QA. Demo transfer is immediate; retention needs a genuinely delayed session.
 9. **Why buy it?** — Better onboarding judgment at acceptable cost is a hypothesis requiring user interviews and a team pilot.
-10. **Where is the AI?** (v4.1) — In the product, an LLM drafts practice from the real diff: changed conditions, the applicable rule, evidence and distractors. It never decides the answer: behaviour comes from running the code, the requirement from an independent reference, both inside the customer's CI. That is why we built and verified the grading layer first.
-11. **Does our code leave our infrastructure?** (v4.1) — Extraction, redaction and execution run in your own CI runner. Only a redacted snippet goes to the model, which can be a zero-retention API, a model in your own cloud region, or an open-weight model you host. The GitHub App needs no code-read permission.
+10. **Where is the AI?** (v4.2) — The model runs the interview: after the objective answers are locked, it asks a question grounded in the task and the learner's choices, and follows up once based on what they said. In the product it also drafts practice from the real diff. It cannot change how answers are graded — behaviour comes from running the code, the requirement from an independent reference. Question quality still needs checking, so we filter leaks, fall back to template questions, and let learners flag bad questions.
+11. **Does our code leave our infrastructure?** (v4.2) — Only if you allow it. Extraction and execution run in your own CI runner, and a per-repository egress policy decides whether a snippet may go to an external model at all; redaction is an extra layer, not the permission. With the customer-cloud or fully private deployment, the model, database, transcripts and recordings all stay in your environment. The GitHub App doesn't request repository contents access and doesn't call the diff endpoints, though its pull-request permission could technically read diffs — you can verify its calls in GitHub's audit log.
 
 ---
 
@@ -453,7 +459,9 @@ briefing 预筛正文将 30 Sep 误写 Tuesday；日期和日程对应周三。�
 - [x] 用户确认尚无参与者：先交付套件，不填造真人学习结果。
 - [ ] 招募 8 或 12 人与盲评 mentor，安排首轮和至少 24 小时后的返回。
 - [ ] **命名：预筛前必须定**（明天 12:30 的 slides 要用）。同名 Viva 是否改名。
-- [ ] 语音作答 + 可选录像：按 [Demo Runbook](Demo-Runbook) 第 9 节在周三实现，还是只做语音？谁负责？
+- [x] **v4.2 锁定**：语音、录像（摄像头由学员选择开启）、时间戳回放、有边界的 AI 访谈、senior 纠正关联 Gap，均为本次 demo 必做；验收以 [Demo Runbook](Demo-Runbook) 9.6 为准。
+- [x] 所有正式作答在 Web；GitHub、Slack、MCP 只是入口（[Product Architecture](Product-Architecture) 第 3 节）。
+- [ ] 三条开发线的负责人：AI 访谈 / 音视频与回放 / senior 复核与纠正。
 - [ ] 保持测评间隔：首轮能否在周三 11:00 前完成？否则按第 11 节改用 16 小时。
 - [ ] 后续多领域、风险触发、GitHub 集成由团队决定；产品形态以 [Product Architecture](Product-Architecture) 为准。
 =======
