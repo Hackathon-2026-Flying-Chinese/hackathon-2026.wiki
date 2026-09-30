@@ -1,16 +1,20 @@
 **[Home](Home)**
 
-**方案**
+**1. 方案与产品**
 - [Viva Plan](Viva-Plan)
-- [Learning Validation](Learning-Validation)
-- [Demo Runbook](Demo-Runbook)
-- [Demo Build Plan](Demo-Build-Plan)
 - [Product Architecture](Product-Architecture)
 
-**调研**
+**2. Demo 与执行**
+- [Demo Build Plan](Demo-Build-Plan)
+- [Demo Runbook](Demo-Runbook)
+
+**3. 验证与实验**
+- [Learning Validation](Learning-Validation)
+
+**4. 调研**
 - [Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy)
 
-**Briefing**
+**5. 比赛资料**
 - [Problem Statements](Briefing-Problem-Statements)
 - [Airwallex Q&A](Briefing-Airwallex-QA)
 - [Judge Q&A](Briefing-Judge-QA)

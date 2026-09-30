@@ -6,14 +6,38 @@ FEIT Hackathon 2026 · Flying Chinese · Airwallex PS1 "Getting Good"
 
 ## 目录
 
+按“要做什么”分五类；不确定从哪读，先读 Viva Plan。
+
+### 1. 方案与产品（是什么）
+
 | 页面 | 内容 |
 |---|---|
 | [Viva Plan](Viva-Plan) | **主方案（单一事实来源）**：问题、用户、流程、评分、demo、验证、分工、路线图、评委问答 |
-| [Demo Runbook](Demo-Runbook) | 完整演示步骤、可复制答案、逐步讲稿、实验主持与排错 |
-| [Demo Build Plan](Demo-Build-Plan) | 到周四 13:30 的执行计划：接口先行、四条开发线、按小时时间表、验收对照、风险降级、已定事项 |
-| [Learning Validation](Learning-Validation) | 当前评分、真实复查、实验协议、运行命令与验收证据 |
 | [Product Architecture](Product-Architecture) | 最终产品形态（Web 工作台 + GitHub / Slack / MCP 入口）、从内部代码生成题目的流水线、数据安全与部署方式 |
+
+### 2. Demo 与执行（怎么做、怎么演）
+
+| 页面 | 内容 |
+|---|---|
+| [Demo Build Plan](Demo-Build-Plan) | 到周四 13:30 的执行计划：接口先行、四条开发线、按小时时间表、验收对照、风险降级、已定事项 |
+| [Demo Runbook](Demo-Runbook) | 完整演示步骤、可复制答案、逐步讲稿、实验主持与排错 |
+
+### 3. 验证与实验（有没有效）
+
+| 页面 | 内容 |
+|---|---|
+| [Learning Validation](Learning-Validation) | 当前评分、真实复查、实验协议、运行命令与验收证据 |
+
+### 4. 调研（别人怎么做）
+
+| 页面 | 内容 |
+|---|---|
 | [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy) | 竞品调研；STT 和 TTS 选型；摄像头与录音定位；数据安全设计 |
+
+### 5. 比赛资料（Briefing 原始材料）
+
+| 页面 | 内容 |
+|---|---|
 | [Problem Statements](Briefing-Problem-Statements) | 四个赞助方的题目摘要和 briefing 转写 |
 | [Airwallex Q&A](Briefing-Airwallex-QA) | 与 Airwallex 讲者的答疑记录 |
 | [Judge Q&A](Briefing-Judge-QA) | 与评委的答疑记录（赛制、评分偏好） |
