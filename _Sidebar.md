@@ -2,19 +2,22 @@
 
 **1. Plan & Product**
 - [Viva Plan](Viva-Plan)
+
+**2. Architecture**
+- [Technical Architecture](Technical-Architecture)
 - [Product Architecture](Product-Architecture)
 
-**2. Demo & Execution**
+**3. Demo & Execution**
 - [Demo Build Plan](Demo-Build-Plan)
 - [Demo Runbook](Demo-Runbook)
 
-**3. Validation & Experiments**
+**4. Validation & Experiments**
 - [Learning Validation](Learning-Validation)
 
-**4. Research**
+**5. Research**
 - [Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy)
 
-**5. Hackathon Materials**
+**6. Hackathon Materials**
 - [Problem Statements](Briefing-Problem-Statements)
 - [Airwallex Q&A](Briefing-Airwallex-QA)
 - [Judge Q&A](Briefing-Judge-QA)

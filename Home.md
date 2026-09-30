@@ -6,35 +6,41 @@ FEIT Hackathon 2026 · Flying Chinese · Airwallex PS1 "Getting Good"
 
 ## Contents
 
-Grouped by what you need to do. If unsure where to start, read the Viva Plan first.
+Grouped by purpose. If unsure where to start, read the Viva Plan first.
 
 ### 1. Plan & Product (what it is)
 
 | Page | Contents |
 |---|---|
 | [Viva Plan](Viva-Plan) | **Main plan (single source of truth):** problem, users, flow, scoring, demo, validation, roles, roadmap, judge Q&A |
+
+### 2. Architecture (how it is built)
+
+| Page | Contents |
+|---|---|
+| [Technical Architecture](Technical-Architecture) | System architecture and use case diagrams: what is built vs planned for the MVP |
 | [Product Architecture](Product-Architecture) | Final product shape (web workspace + GitHub / Slack / MCP entry points), the pipeline that generates questions from internal code, data security and deployment options |
 
-### 2. Demo & Execution (how to build and present it)
+### 3. Demo & Execution (how to build and present it)
 
 | Page | Contents |
 |---|---|
 | [Demo Build Plan](Demo-Build-Plan) | Execution plan to Thursday 13:30: interface first, four development tracks, hour-by-hour schedule, acceptance checks, risk fallbacks, settled decisions |
 | [Demo Runbook](Demo-Runbook) | Full demo steps, copy-paste answers, step-by-step script, experiment facilitation and troubleshooting |
 
-### 3. Validation & Experiments (does it work)
+### 4. Validation & Experiments (does it work)
 
 | Page | Contents |
 |---|---|
 | [Learning Validation](Learning-Validation) | Current scoring, real re-tests, experiment protocol, run commands and acceptance evidence |
 
-### 4. Research (what others do)
+### 5. Research (what others do)
 
 | Page | Contents |
 |---|---|
 | [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy) | Competitor research; STT and TTS selection; camera and recording positioning; data security design |
 
-### 5. Hackathon Materials (original briefing sources)
+### 6. Hackathon Materials (original briefing sources)
 
 | Page | Contents |
 |---|---|

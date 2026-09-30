@@ -381,6 +381,8 @@ The fixed tasks in the current public repository suit a small facilitated trial 
 
 ## 8. Technical Architecture (v4 current implementation)
 
+Diagrams of the built and planned components and the use cases are on [Technical Architecture](Technical-Architecture).
+
 | Layer | Current implementation | Boundary |
 |---|---|---|
 | Frontend | Static HTML/CSS/JavaScript | Text-only demo, experiment, feedback, re-test, resume/delete session |
