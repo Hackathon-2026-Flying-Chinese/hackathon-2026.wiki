@@ -1,4 +1,4 @@
-> 来源：`plan` 分支 `docs/briefing/problem-statements.md`（commit 8a7422f）。以上为迁移来源记录；后续以本 Wiki 的 Git 历史为准。
+> Source: `plan` branch, `docs/briefing/problem-statements.md` (commit 8a7422f). This is a record of where the page was migrated from; from now on, this wiki's Git history is authoritative.
 
 # FEIT Hackathon 2026 — Problem Statements
 
@@ -7,7 +7,7 @@ Extracted from the sponsor briefing recordings (29 Sep 2026). The full transcrip
 ## Airwallex — official written text (handout, verbatim)
 
 ![Airwallex handout](assets/airwallex-handout.jpg)  
-原件：[problem-statements-handout.pdf](assets/problem-statements-handout.pdf)
+Original: [problem-statements-handout.pdf](assets/problem-statements-handout.pdf)
 
 > **Problem statement 1 - Future Work - Skill Development / AI in the workplace**
 >

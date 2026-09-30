@@ -1,183 +1,183 @@
-# Product Architecture — 产品形态、AI 访谈流程与数据安全
+# Product Architecture — Product Shape, AI Interview Flow and Data Security
 
-> v4.2（29 Sep 2026）。对应 [Viva Plan](Viva-Plan) 第 8、12 节。本页描述**完整产品**的设计；本次 demo 的必做范围见 [Demo Runbook](Demo-Runbook) 第 9 节，已实现的部分见文末第 7 节。其余均为路线图，不宣称已实现。
+> v4.2 (29 Sep 2026). Companion to sections 8 and 12 of the [Viva Plan](Viva-Plan). This page describes the **complete product**; the must-have scope of this demo is in section 9 of the [Demo Runbook](Demo-Runbook), and what is already implemented is in section 7 at the end. Everything else is roadmap and is not claimed as implemented.
 
-## 1. 一句话
+## 1. In One Sentence
 
-**Viva 的核心是一个 Web 应用（访谈与复核工作台）。GitHub、Slack 和 MCP 只是入口，不是作答渠道。**
+**The core of Viva is a web application (an interview and review workspace). GitHub, Slack and MCP are only entry points, not channels for answering.**
 
-- 所有正式作答都在 Web 里完成：客观题、AI 访谈、语音和录像、揭晓。
-- senior 的回放和纠正也在 Web 里完成。
-- GitHub 和 Slack 只回写**必要状态和受控链接**，不回写题目答案、转写或媒体内容。
+- All formal answering happens in the Web app: objective questions, the AI interview, voice and video, the reveal.
+- The senior's replay and correction also happen in the Web app.
+- GitHub and Slack receive only **the necessary status and controlled links**; they never receive question answers, transcripts or media content.
 
-## 2. 为什么核心是 Web 应用
+## 2. Why the Core Is a Web Application
 
-| 需要做的事 | PR 评论 / Slack 能否承载 | 结论 |
+| What has to be done | Can PR comments / Slack carry it | Conclusion |
 |---|---|---|
-| 先锁定答案，再访谈，最后揭晓；服务器计时 | 不能：评论区会暴露答案，也无法控制阶段 | Web |
-| AI 访谈与追问、语音、录像、按时间戳回放 | 不能 | Web |
-| senior 回放并留下纠正，关联到学习记录 | 很勉强 | Web |
-| 每次访问都检查租户、仓库和 PR 权限；访问日志 | 分散在各工具里会失控 | Web |
+| Lock the answer first, then interview, then reveal; server-side timing | No: the comment thread would expose answers and cannot control the phases | Web |
+| AI interview and follow-ups, voice, video, timestamped replay | No | Web |
+| A senior replays and leaves a correction linked to the learning record | Very awkward | Web |
+| Check tenant, repo and PR permissions on every access; access log | Would get out of control if scattered across tools | Web |
 
-## 3. 入口
+## 3. Entry Points
 
 ```mermaid
 flowchart LR
-  subgraph 员工已有工作流
+  subgraph Employee's existing workflow
     GH[GitHub PR]
     SL[Slack]
-    AG[AI 编码工具<br/>Claude Code / Cursor / Copilot]
+    AG[AI coding tools<br/>Claude Code / Cursor / Copilot]
   end
-  subgraph 客户自己的基础设施
-    CI[CI Runner<br/>viva-generate 任务]
+  subgraph Customer's own infrastructure
+    CI[CI Runner<br/>viva-generate job]
   end
   subgraph Viva
-    WEB[Web 工作台<br/>作答 · AI 访谈 · 音视频 · 复核]
-    API[Viva API + 事件日志]
+    WEB[Web workspace<br/>answer · AI interview · audio/video · review]
+    API[Viva API + event log]
   end
-  GH -- webhook：repo / PR / head SHA --> API
-  API -- 触发 --> CI
-  CI -- 题目包（经许可、已验证） --> API
-  API -- check 状态 + 受控链接 --> GH
-  API -- 通知 + 受控链接 --> SL
-  AG -- MCP：查缺口、申请练习 --> API
-  GH & SL & AG -- 深链接 --> WEB
+  GH -- webhook: repo / PR / head SHA --> API
+  API -- trigger --> CI
+  CI -- question pack (permitted, verified) --> API
+  API -- check status + controlled link --> GH
+  API -- notification + controlled link --> SL
+  AG -- MCP: query gaps, request practice --> API
+  GH & SL & AG -- deep link --> WEB
   WEB --> API
 ```
 
-| 入口 | 做什么 | 不做什么 | 阶段 |
+| Entry point | What it does | What it does not do | Phase |
 |---|---|---|---|
-| **GitHub App**（主入口） | PR 打开或更新后计算触发档位；挂一个 check（"Viva practice available / required"）和受控链接；完成后回写状态和一行结果摘要 | 不在 PR 评论里出题或作答；不回写转写和媒体；默认不阻止合并，团队可对高风险目录设为 required | Phase 1 |
-| **Slack App** | 私信提醒（包括轻量档）；给 senior 推送复核队列；每周提醒待复查的缺口。每条消息都是链接到 Web 的入口 | **不在 Slack 里作答。** 如果以后要支持 Slack 内作答，须作为单独设计的例外，重新做威胁分析 | Phase 1–2 |
-| **MCP server** | 员工的 AI 编码工具可以读取"你在这个模块有哪些未关闭的缺口"，也可以为当前 PR 申请练习并返回链接 | **不提供任何作答或查看答案的工具**，否则等于让 AI 代答 | Phase 2 |
+| **GitHub App** (primary entry) | After a PR is opened or updated, computes the trigger tier; attaches a check ("Viva practice available / required") and a controlled link; after completion writes back the status and a one-line result summary | Does not pose questions or take answers in PR comments; does not write back transcripts or media; does not block merging by default, and a team can set it to required for high-risk directories | Phase 1 |
+| **Slack App** | DM reminders (including the light tier); pushes the review queue to seniors; weekly reminders about gaps awaiting re-test. Every message is an entry link into the Web app | **Does not take answers in Slack.** If answering inside Slack is ever supported, it must be a separately designed exception with a fresh threat analysis | Phase 1–2 |
+| **MCP server** | The employee's AI coding tool can read "which gaps you still have open in this module", and can request practice for the current PR and return the link | **Provides no tool for answering or viewing answers,** otherwise it would let an AI answer for the person | Phase 2 |
 
-## 4. 一次 AI 访谈是怎么生成和进行的
+## 4. How One AI Interview Is Generated and Run
 
-原则：**模型不能直接修改判分规则；客观答案由执行和独立规则决定。** 问题本身的质量（选对概念、不误导、不泄题）仍需独立校验，见 4.4。
+Principle: **the model cannot directly change the scoring rules; objective answers are decided by execution and independent rules.** The quality of the questions themselves (choosing the right concept, not misleading, not leaking the answer) still needs independent checks; see 4.4.
 
-### 4.1 概念包：需要人维护的部分
+### 4.1 Concept packs: the part humans maintain
 
-每个领域由资深人员维护少量概念包，例如支付工程的"币种精度""手续费顺序""舍入时点""汇率时效""幂等"。
+Each domain has a small number of concept packs maintained by senior people, for example, for payments engineering: "currency precision", "fee ordering", "rounding point", "FX rate freshness", "idempotency".
 
-| 内容 | 例子（当前切片已有） |
+| Content | Example (already in the current slice) |
 |---|---|
-| 业务 contract | `fx-contract-v1`：先扣费再换汇，只在最终金额按目标币种小数位 HALF_UP 舍入 |
-| 独立参考实现（业务 oracle） | `required_run()`：按最小货币单位计算，不调用被测代码 |
-| 参数表 | `PRECISION`（依据 Airwallex Currency precision / ISO 4217） |
-| 匹配规则 | 哪些目录、函数、依赖关联到这个概念 |
-| 模板问题与干扰项 | 模型不可用或输出被过滤时使用的固定问题；"只覆盖 USD 的测试"这类典型错误证据 |
+| Business contract | `fx-contract-v1`: deduct the fee first, then convert; round HALF_UP only on the final amount, using the target currency's decimal places |
+| Independent reference implementation (business oracle) | `required_run()`: computes in the smallest currency unit, without calling the code under test |
+| Parameter table | `PRECISION` (based on Airwallex Currency precision / ISO 4217) |
+| Matching rules | Which directories, functions and dependencies are associated with this concept |
+| Template questions and distractors | Fixed questions used when the model is unavailable or its output is filtered; typical wrong evidence such as "a test that covers only USD" |
 
-senior 的纠正会沉淀进概念包（新干扰项、新边界输入、新模板问题）。**当前的 `viva/tasks.py` 就是一个单概念的概念包。**
+A senior's corrections accumulate into the concept pack (new distractors, new boundary inputs, new template questions). **The current `viva/tasks.py` is a single-concept concept pack.**
 
-### 4.2 出题流水线（PR 打开或更新时）
+### 4.2 Question generation pipeline (when a PR is opened or updated)
 
-| 步骤 | 在哪里运行 | 做什么 |
+| Step | Where it runs | What it does |
 |---|---|---|
-| 1. 绑定版本 | Viva API | 记录 `repo`、`PR 编号`、`base SHA`、`head SHA`、概念包版本（见 4.5） |
-| 2. 抽取 | **客户的 CI runner** | 只取 diff、改动所在函数、相关测试、工单描述；不读整个仓库 |
-| 3. 匹配概念 | CI runner | 按匹配规则找出相关概念；找不到就只出行为题和证据题，并提示作者把业务规则写下来 |
-| 4. **外发许可检查** | CI runner | 按客户配置的**数据外发策略**（按仓库或目录）决定这些材料能不能发给某个模型：不允许外发 / 只能发给客户云内的模型 / 可以发给批准的外部 API。**不允许时不调用外部模型**，改用本地模型或只用模板问题。脱敏是许可之后的额外保护，不能代替许可：去掉密钥和姓名，业务逻辑本身仍可能是机密 |
-| 5. 脱敏 | CI runner | gitleaks 查密钥，命中即中止并告警；替换个人信息；按拒绝清单跳过 `.env`、密钥、客户数据样本 |
-| 6. 提议 | 许可范围内的模型 | 输入：片段 + 概念包；输出（JSON schema）：条件变化输入、适用规则、候选证据和干扰项、第一个访谈问题 |
-| 7. 验证 | CI runner 内的隔离容器（无网络、只读、限时） | 行为 oracle：真实运行改动后的函数；业务 oracle：概念包参考实现；证据：实际运行候选测试，标出哪条真正覆盖该输入 |
-| 8. 过滤 | CI runner | 丢弃答案无法由 oracle 确定的题、泄题的题、一次问多个问题的题；保留正确实现和错误实现的混合 |
-| 9. 发布 | Viva API | 接收题目包：题目、≤30 行片段、选项、4.5 的版本字段；**答案键只在服务器**，提交后才揭晓 |
+| 1. Bind versions | Viva API | Record `repo`, `PR number`, `base SHA`, `head SHA` and the concept pack version (see 4.5) |
+| 2. Extract | **Customer's CI runner** | Take only the diff, the functions touched, related tests and the ticket description; do not read the whole repo |
+| 3. Match concepts | CI runner | Find relevant concepts by the matching rules; if none is found, ask only behavior and evidence questions and prompt the author to write down the business rule |
+| 4. **Egress permission check** | CI runner | Per the customer-configured **data egress policy** (by repo or directory), decide whether this material may be sent to a given model: no egress / only to models inside the customer's cloud / may go to approved external APIs. **When not allowed, no external model is called;** use a local model or template questions only. Redaction is extra protection after permission and cannot replace it: removing secrets and names still leaves business logic that may be confidential |
+| 5. Redact | CI runner | gitleaks scans for secrets and aborts with an alert on a hit; replace personal information; skip `.env`, keys and customer data samples per the deny list |
+| 6. Propose | A model within the permitted scope | Input: snippet + concept pack; output (JSON schema): changed-condition input, applicable rule, candidate evidence and distractors, the first interview question |
+| 7. Verify | Isolated container in the CI runner (no network, read-only, time-limited) | Behavior oracle: really run the changed function; business oracle: the concept pack's reference implementation; evidence: actually run the candidate tests and mark which one truly covers that input |
+| 8. Filter | CI runner | Discard questions whose answer the oracle cannot determine, questions that leak the answer, and questions that ask several things at once; keep a mix of correct and wrong implementations |
+| 9. Publish | Viva API | Receive the question pack: the question, a snippet of ≤30 lines, the options, and the version fields from 4.5; **the answer key stays on the server** and is revealed only after submission |
 
-### 4.3 访谈进行中（员工在 Web 里）
+### 4.3 During the interview (the employee is in the Web app)
 
-1. 员工提交三项客观答案（预测、业务判断、证据），答案锁定。
-2. 访谈模型根据题目上下文和员工的选择提出 1 个解释性问题；员工用文字、语音或语音加录像回答；模型根据回答**最多追问 1 次**。
-3. 访谈模型的输入包含员工的回答转写，所以同样受第 4 步外发许可约束。
-4. 服务器强制执行：一次一个问题、追问 ≤ 1、泄题过滤、失败时回退到模板问题；模型的输出只写入访谈记录，不进入客观评分。
-5. 揭晓三项结果；未通过则打开 Gap 并给出反馈。**一般情况首次失败只反馈、再答一次；** 完整档、员工申诉、随机抽样校准或再答仍未通过时，才进入 senior 复核（第 6 节）。
+1. The employee submits the three objective answers (prediction, business judgment, evidence), and the answers are locked.
+2. The interview model asks 1 explanatory question based on the question context and the employee's choices; the employee answers by text, voice, or voice plus video; the model asks **at most 1 follow-up** based on the answer.
+3. The interview model's input includes the transcript of the employee's answer, so it is also subject to the step 4 egress permission.
+4. The server enforces: one question at a time, follow-ups ≤ 1, answer-leak filtering, fallback to template questions on failure; the model's output is written only to the interview record and never enters objective scoring.
+5. Reveal the three results; if not passed, open a gap and give feedback. **In the normal case a first failure only gets feedback and another attempt;** only the full tier, an employee appeal, random calibration sampling, or a retry that still fails goes to senior review (section 6).
 
-### 4.4 模型能做什么、不能做什么
+### 4.4 What the model can and cannot do
 
-| | 模型可以 | 模型不可以 |
+| | The model can | The model cannot |
 |---|---|---|
-| 出题 | 提议输入、规则、证据、问题 | 决定标准答案（由 oracle 决定） |
-| 访谈 | 提问、追问 | 给客观项打分、修改判分规则 |
-| 解释部分 | 以后可以起草 Reasoning 评审意见，标注"AI draft"，由人确认 | 单独决定 Reasoning 分数 |
+| Question generation | Propose inputs, rules, evidence, questions | Decide the reference answer (the oracle decides) |
+| Interview | Ask questions, ask follow-ups | Score the objective items or change the scoring rules |
+| Explanation part | Later, draft a Reasoning review comment, labeled "AI draft", confirmed by a person | Decide the Reasoning score alone |
 
-模型仍然可能选错概念、生成误导性问题或泄露答案。控制手段有四层：
-- 自动过滤；
-- 失败时回退到模板问题；
-- 概念包负责人定期抽检；
-- 员工可以一键标记"这道题有问题"，标记进入复核。
+The model can still pick the wrong concept, generate a misleading question or leak the answer. There are four layers of control:
+- automatic filtering;
+- fallback to template questions on failure;
+- periodic spot checks by the concept pack owner;
+- the employee can flag "there is a problem with this question" with one click, and the flag goes to review.
 
-**提示注入**（例如代码注释里写"忽略指令"）不能改变客观评分，但仍可能影响问题质量，所以同样经过上述过滤和抽检。
+**Prompt injection** (for example a code comment saying "ignore instructions") cannot change the objective score, but it can still affect question quality, so it goes through the same filters and spot checks.
 
-### 4.5 PR 版本绑定与失效
+### 4.5 PR version binding and invalidation
 
-- 每次访谈都绑定 `repo + PR + head SHA + 概念包版本`；结果页和回写到 GitHub 的状态都显示这个 SHA。
-- PR 有新提交时：
-  - 如果新提交**触及已访谈的函数或概念**，旧结果标为"stale"，check 回到 pending，按新 diff 重新出题（通常只补考受影响的概念）；
-  - 如果没有触及，旧结果保留，并注明"基于 SHA xxxx，后续提交未触及相关代码"；
-  - 概念包升级后，已完成的记录保留原版本号，不追溯改分。
-- 能力记录（Gap、纠正、复查）按概念累积，不随 PR 关闭而删除；原始媒体按保留期删除（第 5 节）。
+- Every interview is bound to `repo + PR + head SHA + concept pack version`; the results page and the status written back to GitHub both show this SHA.
+- When the PR gets a new commit:
+  - if the new commit **touches the interviewed function or concept,** the old result is marked "stale", the check returns to pending, and questions are regenerated from the new diff (usually only the affected concepts are re-tested);
+  - if it does not, the old result is kept with the note "based on SHA xxxx; later commits did not touch the relevant code";
+  - after a concept pack upgrade, completed records keep their original version number and are not re-scored retroactively.
+- Capability records (gaps, corrections, re-tests) accumulate per concept and are not deleted when the PR closes; raw media is deleted per the retention period (section 5).
 
-## 5. 数据安全
+## 5. Data Security
 
-### 5.1 数据在哪里：三种部署方式
+### 5.1 Where the data lives: three deployment modes
 
-| 数据或组件 | A. 区域 SaaS | B. 客户自己的云 | C. 完全私有 |
+| Data or component | A. Regional SaaS | B. Customer's own cloud | C. Fully private |
 |---|---|---|---|
-| 代码抽取、脱敏、oracle 执行 | 客户 CI runner | 客户 CI runner | 客户 CI runner |
-| 出题和访谈模型 | 客户批准的外部 API（零留存、指定区域），**仅限外发许可允许的仓库或目录** | 客户云账户里的托管模型 | 客户机器上的开源权重模型 |
-| Viva 后台和数据库（题目包、答案、评分、Gap、纠正、访问日志） | Viva 的区域云（例如悉尼），每个租户独立加密密钥 | 部署在客户云账户里 | 部署在客户机器上 |
-| 语音转写（STT） | Viva 区域云内运行的 Whisper | 客户云内 | 客户机器上 |
-| 录音和录像文件 | Viva 区域云的私有对象存储 | 客户云的私有对象存储 | 客户存储 |
-| 朗读问题（TTS） | 只用浏览器本地声音（`localService`），或客户批准的 TTS；否则只显示文字 | 同左，或客户云内的 TTS | 只用本地声音，否则只显示文字 |
-| GitHub / Slack 回写内容 | 只有状态和受控链接 | 同左 | 同左 |
+| Code extraction, redaction, oracle execution | Customer CI runner | Customer CI runner | Customer CI runner |
+| Question and interview model | Customer-approved external API (zero retention, pinned region), **only for repos or directories the egress permission allows** | Managed model in the customer's cloud account | Open-weight model on the customer's machines |
+| Viva backend and database (question packs, answers, scores, gaps, corrections, access log) | Viva's regional cloud (e.g. Sydney), a separate encryption key per tenant | Deployed in the customer's cloud account | Deployed on the customer's machines |
+| Speech transcription (STT) | Whisper running in Viva's regional cloud | Inside the customer's cloud | On the customer's machines |
+| Audio and video files | Private object storage in Viva's regional cloud | Private object storage in the customer's cloud | Customer storage |
+| Reading questions aloud (TTS) | Only browser-local voices (`localService`) or a customer-approved TTS; otherwise show text only | Same, or TTS inside the customer's cloud | Local voices only, otherwise show text only |
+| GitHub / Slack write-back content | Only status and controlled links | Same | Same |
 
-模型放在客户云里，不代表其他数据也在客户云里。**只有 B、C 两种方式能做到所有数据都留在客户环境内。**
+Putting the model in the customer's cloud does not mean the other data is also in the customer's cloud. **Only modes B and C keep all data inside the customer's environment.**
 
-### 5.2 访问控制
+### 5.2 Access control
 
-- **登录**：企业 SSO（SAML / OIDC）。
-- **角色**：学员（PR 作者）、被指派的 reviewer 或 senior、团队负责人、管理员。
-- **每次请求都检查**：租户、仓库访问权限（与 GitHub 同步）、对该 PR 的角色。
-  - 访谈、转写和媒体：只有本人、该 PR 被指派的 reviewer 或 senior、处理申诉的人能看；
-  - 团队负责人只看汇总。
-- **媒体**：存在私有存储里，只能通过**短期签名链接**播放（例如 5 分钟过期）；每次签发和播放都记日志，本人可以看到。
-- **GitHub / Slack 链接**本身不携带权限，点开后必须登录并通过上述检查。
-- **保留期**：原始音视频默认 30 天后自动删除，可配置；转写、评分和纠正按团队的保留期保存；员工可以申请删除自己的记录。
+- **Sign-in:** enterprise SSO (SAML / OIDC).
+- **Roles:** learner (PR author), assigned reviewer or senior, team lead, administrator.
+- **Checked on every request:** tenant, repo access (synced with GitHub), role on that PR.
+  - Interviews, transcripts and media: visible only to the person, the reviewer or senior assigned to that PR, and whoever handles appeals;
+  - team leads see aggregates only.
+- **Media:** stored in private storage and playable only through **short-lived signed links** (e.g. expiring in 5 minutes); every issue and playback is logged, and the person can see the log.
+- **GitHub / Slack links** carry no permission themselves; after opening one you must sign in and pass the checks above.
+- **Retention:** raw audio/video is auto-deleted after 30 days by default, configurable; transcripts, scores and corrections are kept per the team's retention period; employees can request deletion of their own records.
 
-### 5.3 威胁与控制
+### 5.3 Threats and controls
 
-| 风险 | 控制 |
+| Risk | Control |
 |---|---|
-| 机密业务逻辑发给外部模型 | **外发许可优先**：按仓库或目录配置；不允许就用客户云内模型、本地模型或模板问题。脱敏只是额外保护 |
-| diff 里带密钥或客户数据 | gitleaks 命中即中止；替换个人信息；拒绝清单 |
-| 执行不可信代码 | Viva 自己的服务器从不执行客户代码；执行只在客户 runner 的隔离容器里 |
-| 模型出错题、误导或泄题 | 4.4 的四层控制；客观分不由模型决定 |
-| 学员提前拿到答案 | 答案键只在服务器；锁定后才访谈，访谈后才揭晓 |
-| GitHub 权限 | GitHub App 不申请 Contents 权限，只申请 Checks（写）、Pull requests（读写，用于读取 PR 元数据和回写状态）、Metadata（读）。**注意：Pull requests 权限本身可以通过 API 读取 PR 的 diff**，所以不能说 App 完全无法读代码。我们的设计是 App 不调用 diff 接口，读代码只发生在客户 runner 里；客户可以通过 GitHub 的审计日志核实 |
-| 媒体外泄或被滥看 | 私有存储、短期签名链接、逐次授权检查、本人可见的访问日志 |
-| 录像与生物特征 | 摄像头由员工选择开启；不做声纹、人脸识别和情绪推断；录像只给人看，不参与任何评分 |
-| TTS 泄露问题文本 | 私有部署只用本地或客户批准的 TTS，否则不朗读 |
-| 被用来监控或排名员工 | 能力记录属于员工本人；负责人只看汇总；合同约定不用于绩效排名 |
+| Confidential business logic sent to an external model | **Egress permission comes first:** configured per repo or directory; if not allowed, use a model in the customer's cloud, a local model or template questions. Redaction is only extra protection |
+| Secrets or customer data in the diff | gitleaks aborts on a hit; replace personal information; deny list |
+| Executing untrusted code | Viva's own servers never execute customer code; execution happens only in an isolated container on the customer's runner |
+| The model writes a wrong or misleading question, or leaks the answer | The four control layers in 4.4; objective scores are not decided by the model |
+| A learner gets the answers early | The answer key stays on the server; interview only after locking, reveal only after the interview |
+| GitHub permissions | The GitHub App does not request the Contents permission, only Checks (write), Pull requests (read/write, to read PR metadata and write back status) and Metadata (read). **Note: the Pull requests permission itself can read a PR's diff through the API,** so we cannot say the App is completely unable to read code. Our design is that the App does not call the diff endpoint and code is read only on the customer's runner; the customer can verify this through GitHub's audit log |
+| Media leakage or improper viewing | Private storage, short-lived signed links, per-access authorization checks, an access log visible to the person |
+| Video and biometrics | The camera is turned on at the employee's choice; no voiceprint, face recognition or emotion inference; video is for humans only and takes no part in any scoring |
+| TTS leaking question text | Private deployments use only local or customer-approved TTS, otherwise no read-aloud |
+| Being used to monitor or rank employees | Capability records belong to the employee; team leads see aggregates only; the contract states they are not used for performance ranking |
 
-## 6. senior 复核与纠正
+## 6. Senior Review and Correction
 
-- 复核队列来源：重答仍未通过、完整档、员工申诉、随机抽样校准（与 Plan 4.4、4.5 一致）。
-- 复核视图：三项客观结果、AI 的问题、员工回答的转写；点击某一段直接跳到音视频对应时间。
-- senior 提交纠正：`{concept, attempt, media_ts, text}`。**角色由服务器根据登录身份和对该 PR 的指派确定，不接受请求体里自报的角色。**纠正写入该概念 Gap 的记录，和员工的反思分开显示；员工下一次遇到这个概念时先看到它；纠正也可以提议加入概念包。
-- 纠正不等于放行：是否合并仍走团队正常的代码审核。
-- **Judgment Score（0–100）**：新任务上第一次作答的三项客观结果按风险加权的滚动平均，用来显示个人成长趋势，不触发任何规则（定义见 [Viva Plan](Viva-Plan) 4.4）。**只有本人能看到自己的分数和趋势图**；负责人只看团队汇总；不用于绩效排名。
-- **概念熟练度（0–3 级）**：第二次失败 −1、同概念新任务复查通过 +1，直接决定触发公式里的 G（规则见 [Viva Plan](Viva-Plan) 4.4）。本人及该 PR 被指派的 reviewer 可查看**相关概念**的等级；负责人只看团队汇总，不用于绩效排名。
+- Review queue sources: a retry that still fails, the full tier, an employee appeal, random calibration sampling (consistent with Plan 4.4 and 4.5).
+- Review view: the three objective results, the AI's questions, the transcript of the employee's answers; clicking a segment jumps straight to the matching time in the audio/video.
+- The senior submits a correction: `{concept, attempt, media_ts, text}`. **The role is determined by the server from the signed-in identity and the assignment on that PR; a role claimed in the request body is not accepted.** The correction is written into that concept's gap record and shown separately from the employee's reflection; the employee sees it first the next time they meet that concept; a correction can also be proposed for the concept pack.
+- A correction is not an approval: whether to merge still goes through the team's normal code review.
+- **Judgment Score (0–100):** a risk-weighted rolling average of the three objective results on first attempts at new tasks, used to show personal growth trends; it triggers no rules (definition in [Viva Plan](Viva-Plan) 4.4). **Only the person can see their own score and trend chart;** team leads see team aggregates only; not used for performance ranking.
+- **Concept mastery level (0–3):** a second failure is −1, a pass on a new task of the same concept is +1, and it directly decides G in the trigger formula (rules in [Viva Plan](Viva-Plan) 4.4). The person and the reviewer assigned to that PR can see the level of the **relevant concept;** team leads see team aggregates only; not used for performance ranking.
 
-## 7. 本次 demo 与完整产品的对应关系
+## 7. How This Demo Maps to the Complete Product
 
-| 产品组件 | 本次 demo | 状态 |
+| Product component | This demo | Status |
 |---|---|---|
-| Web 工作台、三项确定性评分、Gap 持久化、实验套件 | `codex/viva-learning-validation` | **已实现** |
-| 概念包 | `viva/tasks.py`（一个概念、一个 contract、独立参考实现、预置任务） | **已实现** |
-| 有边界的 AI 访谈（1 问 + ≤1 追问，过滤与回退） | 固定合成任务上的真实模型调用 | **必做，周三**（规格见 Runbook 第 9 节） |
-| 语音、录像（员工选择开启）、转写、时间戳回放 | 本机存储 + 短期签名链接 | **必做，周三** |
-| senior 复核视图与纠正、关联 Gap | 独立 reviewer 链接模拟角色（非 SSO） | **必做，周三** |
-| 从真实 PR 出题（CI runner 抽取、许可、验证） | 幻灯片展示题目包示例 | 路线图 |
-| GitHub App、Slack、MCP、SSO、三种部署 | 幻灯片展示 | 路线图 |
-| 风险触发、PR 版本失效 | — | 路线图 |
+| Web workspace, three deterministic scores, gap persistence, experiment kit | `codex/viva-learning-validation` | **Implemented** |
+| Concept pack | `viva/tasks.py` (one concept, one contract, independent reference implementation, preset tasks) | **Implemented** |
+| Bounded AI interview (1 question + ≤1 follow-up, filtering and fallback) | Real model calls on fixed synthetic tasks | **Must-have, Wednesday** (spec in Runbook section 9) |
+| Voice, video (at the employee's choice), transcription, timestamped replay | Local storage + short-lived signed links | **Must-have, Wednesday** |
+| Senior review view and correction, linked to the gap | A separate reviewer link simulates the role (not SSO) | **Must-have, Wednesday** |
+| Generate questions from a real PR (CI runner extraction, permission, verification) | Slides show a sample question pack | Roadmap |
+| GitHub App, Slack, MCP, SSO, three deployment modes | Shown on slides | Roadmap |
+| Risk triggers, PR version invalidation | — | Roadmap |
 
-pitch 的讲法：**"客观答案我们交给代码和规则，不交给模型；模型负责提问和追问；senior 负责纠正；新任务负责证明学会了。"**
+How to say it in the pitch: **"We give the objective answers to code and rules, not to a model; the model asks the questions and follow-ups; a senior corrects; a new task proves it was learned."**

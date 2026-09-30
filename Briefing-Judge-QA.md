@@ -1,4 +1,4 @@
-> 来源：`plan` 分支 `docs/briefing/judge-qa.md`（commit 8a7422f）。以上为迁移来源记录；后续以本 Wiki 的 Git 历史为准。
+> Source: `plan` branch, `docs/briefing/judge-qa.md` (commit 8a7422f). This is a record of where the page was migrated from; from now on, this wiki's Git history is authoritative.
 
 # FEIT Hackathon 2026 — Judge Q&A
 

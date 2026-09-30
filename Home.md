@@ -2,67 +2,67 @@
 
 FEIT Hackathon 2026 · Flying Chinese · Airwallex PS1 "Getting Good"
 
-> **本 Wiki 是当前文档权威入口。** v1–v3 从 plan 分支迁入；v4 起直接维护 .wiki.git，每次变更提交 Git。不要再用旧 docs 覆盖 Wiki。源码、测试和依赖由代码仓库独立版本管理。
+> **This wiki is the authoritative entry point for the current documents.** v1–v3 were migrated from the plan branch; from v4 on, .wiki.git is maintained directly and every change is committed to Git. Do not overwrite the wiki with old docs. Source code, tests and dependencies are versioned separately in the code repository.
 
-## 目录
+## Contents
 
-按“要做什么”分五类；不确定从哪读，先读 Viva Plan。
+Grouped by what you need to do. If unsure where to start, read the Viva Plan first.
 
-### 1. 方案与产品（是什么）
+### 1. Plan & Product (what it is)
 
-| 页面 | 内容 |
+| Page | Contents |
 |---|---|
-| [Viva Plan](Viva-Plan) | **主方案（单一事实来源）**：问题、用户、流程、评分、demo、验证、分工、路线图、评委问答 |
-| [Product Architecture](Product-Architecture) | 最终产品形态（Web 工作台 + GitHub / Slack / MCP 入口）、从内部代码生成题目的流水线、数据安全与部署方式 |
+| [Viva Plan](Viva-Plan) | **Main plan (single source of truth):** problem, users, flow, scoring, demo, validation, roles, roadmap, judge Q&A |
+| [Product Architecture](Product-Architecture) | Final product shape (web workspace + GitHub / Slack / MCP entry points), the pipeline that generates questions from internal code, data security and deployment options |
 
-### 2. Demo 与执行（怎么做、怎么演）
+### 2. Demo & Execution (how to build and present it)
 
-| 页面 | 内容 |
+| Page | Contents |
 |---|---|
-| [Demo Build Plan](Demo-Build-Plan) | 到周四 13:30 的执行计划：接口先行、四条开发线、按小时时间表、验收对照、风险降级、已定事项 |
-| [Demo Runbook](Demo-Runbook) | 完整演示步骤、可复制答案、逐步讲稿、实验主持与排错 |
+| [Demo Build Plan](Demo-Build-Plan) | Execution plan to Thursday 13:30: interface first, four development tracks, hour-by-hour schedule, acceptance checks, risk fallbacks, settled decisions |
+| [Demo Runbook](Demo-Runbook) | Full demo steps, copy-paste answers, step-by-step script, experiment facilitation and troubleshooting |
 
-### 3. 验证与实验（有没有效）
+### 3. Validation & Experiments (does it work)
 
-| 页面 | 内容 |
+| Page | Contents |
 |---|---|
-| [Learning Validation](Learning-Validation) | 当前评分、真实复查、实验协议、运行命令与验收证据 |
+| [Learning Validation](Learning-Validation) | Current scoring, real re-tests, experiment protocol, run commands and acceptance evidence |
 
-### 4. 调研（别人怎么做）
+### 4. Research (what others do)
 
-| 页面 | 内容 |
+| Page | Contents |
 |---|---|
-| [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy) | 竞品调研；STT 和 TTS 选型；摄像头与录音定位；数据安全设计 |
+| [Research: Competitors, Voice & Privacy](Research-Competitors-Voice-Privacy) | Competitor research; STT and TTS selection; camera and recording positioning; data security design |
 
-### 5. 比赛资料（Briefing 原始材料）
+### 5. Hackathon Materials (original briefing sources)
 
-| 页面 | 内容 |
+| Page | Contents |
 |---|---|
-| [Problem Statements](Briefing-Problem-Statements) | 四个赞助方的题目摘要和 briefing 转写 |
-| [Airwallex Q&A](Briefing-Airwallex-QA) | 与 Airwallex 讲者的答疑记录 |
-| [Judge Q&A](Briefing-Judge-QA) | 与评委的答疑记录（赛制、评分偏好） |
-| [problem-statements-handout.pdf](assets/problem-statements-handout.pdf) | 题目原件（PDF） |
-| [airwallex-handout.jpg](assets/airwallex-handout.jpg) | Airwallex 题目原文截图 |
+| [Problem Statements](Briefing-Problem-Statements) | Summaries of the four sponsors' problems and the briefing transcript |
+| [Airwallex Q&A](Briefing-Airwallex-QA) | Q&A notes with the Airwallex speaker |
+| [Judge Q&A](Briefing-Judge-QA) | Q&A notes with the judges (format, scoring preferences) |
+| [problem-statements-handout.pdf](assets/problem-statements-handout.pdf) | Original problem statements (PDF) |
+| [airwallex-handout.jpg](assets/airwallex-handout.jpg) | Screenshot of the original Airwallex problem |
 
-## 版本记录
+## Version History
 
-| 版本 | Tag | 日期 | 变化 |
+| Version | Tag | Date | Changes |
 |---|---|---|---|
-| v1 | `plan-v1` | 29 Sep 2026 上午 | 团队确定的基线方案：交付流程里的答辩关、能力 × 追问矩阵、沙箱反事实、SOLO 评分、demo 脚本、验证实验 |
-| v2 | `plan-v2` | 29 Sep 2026 下午 | 竞品调研后重新定位为"练习引擎"：新增竞品与 2×2 定位；流程从直线改为四个循环（先预测再揭晓、senior 30 秒纠正、间隔复查、L 牌到 P 牌，事故回放放进路线图）；demo 脚本重写；补充语音、录音与数据安全；标出与 vivaproof "Viva" 的重名问题 |
-| v3 | `plan-v3` | 29 Sep 2026 下午 | 采用团队提出的主干流程；触发改为"风险 × 新颖度 × 熟练度缺口"三因素评分加硬规则，分免答辩、轻量、标准、完整四档；答辩定名 Decision Defense，每次 2–3 题（解释决策、选择证据、应对一个条件变化）；通过后按风险分级减少人工审核；未通过先让本人重答一次，再把具体风险交给 senior；demo 重写 |
-| v4 | Wiki Git history | 29 Sep 2026 | 独立业务 oracle、三维评分、真实跨任务 Gap、公平实验套件；真人结果未收集 |
-| v4.1 | Wiki Git history | 29 Sep 2026 晚 | 新增 Product Architecture（产品形态、出题流水线、数据安全）；语音/录像规格与备用录屏；保持测评间隔按周四 12:00 截止调整；修正几处与实现不一致的描述 |
-| v4.2 | Wiki Git history | 29 Sep 2026 晚 | 锁定 demo 必做范围：有边界的 AI 访谈、语音与录像加回放、senior 纠正关联 Gap；作答统一在 Web；补齐数据外发许可、三种部署下的数据位置、PR 版本绑定与访问控制、TTS 边界；修正评分器与 GitHub 权限的旧说法 |
-| v4.3 | Wiki Git history | 29 Sep 2026 晚 | 合入 v3.1（两次答辩机会）并落实"扣分"为按概念 0–3 级熟练度（本人可见、不用于绩效，demo 实现完整逻辑）；统一 senior 复核时机（完整档例外）；AI 追问输入包含上一轮问答，一次一件事靠受限题型；senior 角色由服务器按 reviewer token 判定；写明实验的证据范围 |
-| v4.4 | Wiki Git history | 29 Sep 2026 晚 | 新增 Judgment Score（新任务首次作答、三项客观结果、按风险加权、最近 10 次）与个人成长趋势图；本人可见、负责人只看汇总、不用于绩效；demo 加标注 SYNTHETIC 的历史趋势图，合成数据不入库 |
+| v1 | `plan-v1` | 29 Sep 2026 morning | Baseline plan agreed by the team: defense gate in the delivery flow, capability × follow-up matrix, sandbox counterfactuals, SOLO scoring, demo script, validation experiment |
+| v2 | `plan-v2` | 29 Sep 2026 afternoon | Repositioned as a "practice engine" after competitor research: added competitors and a 2×2 positioning; flow changed from a straight line to four loops (predict then reveal, 30-second senior correction, spaced re-test, L-card to P-card; incident replay moved to the roadmap); demo script rewritten; added voice, recording and data security; flagged the name clash with vivaproof "Viva" |
+| v3 | `plan-v3` | 29 Sep 2026 afternoon | Adopted the team's main flow; trigger changed to a three-factor score (risk × novelty × proficiency gap) plus hard rules, in four tiers: no defense, light, standard, full; the defense is named Decision Defense, 2–3 questions each (explain the decision, choose evidence, handle one changed condition); after a pass, human review is reduced by risk tier; a failure lets the author retry once before the specific risk goes to a senior; demo rewritten |
+| v4 | Wiki Git history | 29 Sep 2026 | Independent business oracle, three-part scoring, real cross-task gaps, fair experiment kit; no human-participant results collected |
+| v4.1 | Wiki Git history | 29 Sep 2026 evening | Added Product Architecture (product shape, question pipeline, data security); voice/recording spec and fallback screen recording; retention-test interval adjusted to the Thursday 12:00 deadline; fixed several descriptions that disagreed with the implementation |
+| v4.2 | Wiki Git history | 29 Sep 2026 evening | Locked the demo must-haves: bounded AI interview, voice and video with replay, senior correction linked to the gap; all answers on the Web; added data-egress permission, data location under the three deployment modes, PR version binding and access control, TTS boundaries; corrected outdated statements about the scorer and GitHub permissions |
+| v4.3 | Wiki Git history | 29 Sep 2026 evening | Merged v3.1 (two defense attempts) and turned "deduction" into per-concept 0–3 mastery levels (visible to the person, not used for performance review; the demo implements the full logic); unified senior review timing (full tier is the exception); the AI follow-up input includes the previous round of Q&A, and one-thing-at-a-time is enforced by constrained question types; the senior role is decided by the server from the reviewer token; stated the evidence scope of the experiment |
+| v4.4 | Wiki Git history | 29 Sep 2026 evening | Added Judgment Score (first attempts on new tasks, three objective results, risk-weighted, latest 10) and a personal growth trend chart; visible to the person, managers see aggregates only, not used for performance review; the demo adds a history chart marked SYNTHETIC, and synthetic data is not stored |
 
-代码切片：[codex/viva-learning-validation](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/tree/codex/viva-learning-validation)；[CI 已通过](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/actions/runs/36527162601)。独立分支，未合并 main。
+Code slice: [codex/viva-learning-validation](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/tree/codex/viva-learning-validation); [CI passing](https://github.com/Hackathon-2026-Flying-Chinese/hackathon-2026/actions/runs/36527162601). Separate branch, not merged into main.
 
-## 约定
+## Conventions
 
-- Wiki 每次变更有独立 commit；页面 History 可看历史。修改前 fetch 并检查工作区，使用 fast-forward-only 更新；正常 push，禁止 force push，保留他人改动。
-- 在 Wiki checkout 使用 git log --oneline -- Viva-Plan.md、git show COMMIT:Viva-Plan.md、git diff OLD NEW -- Viva-Plan.md。历史 plan-v1 至 plan-v3 tag 留在原代码仓库，不冒充 Wiki tag。
-- 提交信息写清变更目的；实现、自动测试、真人验证、发布和团队决定分别记录。
-- 主方案见 [Viva Plan](Viva-Plan)，执行协议与证据见 [Learning Validation](Learning-Validation)。
-- **不要把真实的私人数据、录音、API key 提交进仓库。** 实验录音只存在本地，活动结束后删除。
+- Every wiki change is its own commit; see each page's History. Before editing, fetch and check the working tree, and update fast-forward only; push normally, never force-push, and keep other people's changes.
+- In the wiki checkout, use git log --oneline -- Viva-Plan.md, git show COMMIT:Viva-Plan.md, and git diff OLD NEW -- Viva-Plan.md. The old plan-v1 to plan-v3 tags stay in the original code repository and are not passed off as wiki tags.
+- Write commit messages that state the purpose of the change; record implementation, automated tests, human validation, release and team decisions separately.
+- For the main plan see [Viva Plan](Viva-Plan); for the execution protocol and evidence see [Learning Validation](Learning-Validation).
+- **Never commit real private data, recordings or API keys to the repo.** Experiment recordings stay local and are deleted after the event.
